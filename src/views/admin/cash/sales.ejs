@@ -1,0 +1,93 @@
+<%- include('../partials/header', { title: 'Ventas' }) %>
+<% const P = config.paymentMethods; %>
+<% const hasFilters = filters.from || filters.to || filters.paymentMethod || filters.name; %>
+<% const isToday = filters.from === presets.today && filters.to === presets.today; %>
+<% const isYesterday = filters.from === presets.yesterday && filters.to === presets.yesterday; %>
+<% const keep = (extra) => new URLSearchParams(Object.entries({ metodo: filters.paymentMethod, nombre: filters.name, ...extra }).filter(([, v]) => v)).toString(); %>
+<% const monthStart = presets.month + '-01'; %>
+<% const showCash = filters.paymentMethod !== P.TRANSFER, showTransfer = filters.paymentMethod !== P.CASH; %>
+
+<%- include('_tabs') %>
+<p class="muted small">Pedidos <strong>entregados</strong>, según la fecha de entrega. Para el arqueo, usá apertura y cierre en "Turno actual".</p>
+
+<form accept-charset="UTF-8" method="get" action="/caja/ventas" class="panel cash-filters">
+  <div class="cash-presets">
+    <span class="muted small">Período:</span>
+    <div class="chips chips--small">
+      <a class="chip <%= !filters.from && !filters.to ? 'active' : '' %>" href="/caja/ventas?<%= keep({}) %>">Todo</a>
+      <a class="chip <%= isToday ? 'active' : '' %>" href="/caja/ventas?<%= keep({ dia: presets.today }) %>">Hoy</a>
+      <a class="chip <%= isYesterday ? 'active' : '' %>" href="/caja/ventas?<%= keep({ dia: presets.yesterday }) %>">Ayer</a>
+      <a class="chip <%= filters.from === monthStart && filters.to === presets.today ? 'active' : '' %>" href="/caja/ventas?<%= keep({ desde: monthStart, hasta: presets.today }) %>">Este mes</a>
+    </div>
+    <span class="muted small">Método:</span>
+    <div class="chips chips--small">
+      <% [['', 'Todos'], [P.CASH, '💵 Efectivo'], [P.TRANSFER, '💳 Transferencia']].forEach(([value, label]) => { %>
+        <a class="chip <%= filters.paymentMethod === value ? 'active' : '' %>" href="/caja/ventas?<%= new URLSearchParams(Object.entries({ desde: filters.from, hasta: filters.to, nombre: filters.name, metodo: value }).filter(([, v]) => v)).toString() %>"><%= label %></a>
+      <% }) %>
+    </div>
+  </div>
+  <label>Día <input type="date" name="dia" value="<%= filters.day %>" max="<%= presets.today %>"></label>
+  <label>Desde <input type="date" name="desde" value="<%= filters.day ? '' : filters.from %>"></label>
+  <label>Hasta <input type="date" name="hasta" value="<%= filters.day ? '' : filters.to %>"></label>
+  <label>Método de pago
+    <select name="metodo">
+      <option value="">Todos</option>
+      <option value="<%= P.CASH %>" <%= filters.paymentMethod === P.CASH ? 'selected' : '' %>>Efectivo</option>
+      <option value="<%= P.TRANSFER %>" <%= filters.paymentMethod === P.TRANSFER ? 'selected' : '' %>>Transferencia</option>
+    </select>
+  </label>
+  <label>Nombre del cliente <input type="search" name="nombre" value="<%= filters.name %>" placeholder="Ej.: Juan"></label>
+  <div class="cash-filter-actions">
+    <button class="btn btn-primary" type="submit">Filtrar</button>
+    <% if (hasFilters) { %><a class="btn" href="/caja/ventas">Limpiar</a><% } %>
+  </div>
+</form>
+
+<p class="cash-period muted">
+  Mostrando:
+  <strong><%= filters.from ? (filters.from === filters.to ? `el ${filters.from.split('-').reverse().join('/')}` : `del ${filters.from.split('-').reverse().join('/')} al ${(filters.to || presets.today).split('-').reverse().join('/')}`) : (filters.to ? `hasta el ${filters.to.split('-').reverse().join('/')}` : 'todas las fechas') %></strong>
+  <%= filters.paymentMethod ? ` · solo ${filters.paymentMethod}` : '' %><%= filters.name ? ` · cliente "${filters.name}"` : '' %>
+</p>
+
+<div class="cash-tiles">
+  <% if (showCash) { %><div class="tile"><span class="tile-label">💵 Efectivo </span><strong><%= formatPrice(totals.cash) %></strong><span class="muted small"><%= totals.cashCount %> pedido<%= totals.cashCount === 1 ? '' : 's' %></span></div><% } %>
+  <% if (showTransfer) { %><div class="tile"><span class="tile-label">💳 Transferencia </span><strong><%= formatPrice(totals.transfer) %></strong><span class="muted small"><%= totals.transferCount %> pedido<%= totals.transferCount === 1 ? '' : 's' %></span></div><% } %>
+  <% if (totals.change) { %>
+    <div class="tile"><span class="tile-label">🪙 Vueltos dados</span><strong>− <%= formatPrice(totals.change) %></strong><span class="muted small">ya descontados del efectivo</span></div>
+  <% } %>
+  <% if (totals.paymentDiff) { %>
+    <div class="tile"><span class="tile-label">Sobrantes / restantes</span><strong><span class="pay-diff <%= totals.paymentDiff > 0 ? 'pay-over' : 'pay-short' %>"><%= totals.paymentDiff > 0 ? '+' : '−' %><%= formatPrice(Math.abs(totals.paymentDiff)) %></span></strong><span class="muted small">ya incluidos en lo cobrado</span></div>
+  <% } %>
+  <div class="tile tile-total"><span class="tile-label">Total</span><strong><%= formatPrice(totals.total) %></strong><span class="small"><%= totals.count %> pedido<%= totals.count === 1 ? '' : 's' %></span></div>
+</div>
+
+
+<% if (!orders.length) { %>
+  <section class="panel empty"><p class="muted">No hay pedidos entregados<%= hasFilters ? ' con estos filtros' : ' todavía' %>.</p></section>
+<% } else { %>
+  <div class="panel table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Orden</th><th>Entregado</th><th>Fecha del pedido</th><th>Cliente</th><th>Entrega</th><th>Pago</th><th class="num">Cobrado</th></tr>
+      </thead>
+      <tbody>
+        <% orders.forEach((o) => { %>
+          <tr>
+            <td><a href="/?filtro=entregados#pedido-<%= o.id %>">#<%= o.number %></a></td>
+            <td><%= formatDateTime(o.deliveredAt) %></td>
+            <td><%= formatDateTime(o.createdAt) %></td>
+            <td><%= o.customer.name %></td>
+            <td><%= o.deliveryMethod === config.deliveryMethods.DELIVERY ? 'Delivery' : 'Retiro' %></td>
+            <td><%- include('../../partials/payment', { order: o }) %></td>
+            <td class="num"><%= formatPrice(o.counted) %><% if (o.counted !== o.total) { %><br><small class="muted">de <%= formatPrice(o.total) %></small><% } %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+      <tfoot>
+        <tr><td colspan="6">Total</td><td class="num"><%= formatPrice(totals.total) %></td></tr>
+      </tfoot>
+    </table>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

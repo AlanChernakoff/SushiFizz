@@ -1,0 +1,12 @@
+<div class="admin-head">
+  <h1>Caja</h1>
+  <nav class="chips admin-tabs">
+    <a class="chip <%= tab === 'turno' ? 'active' : '' %>" href="/caja">Turno actual</a>
+    <a class="chip <%= tab === 'registro' ? 'active' : '' %>" href="/caja/registro">Registro de cajas</a>
+    <a class="chip <%= tab === 'ventas' ? 'active' : '' %>" href="/caja/ventas">Ventas</a>
+    <a class="chip <%= tab === 'gastos' ? 'active' : '' %>" href="/caja/gastos">Gastos</a>
+    <a class="chip <%= tab === 'movimientos-caja' ? 'active' : '' %>" href="/caja/movimientos-de-caja">Movimientos de caja</a>
+  </nav>
+</div>
+<% if (typeof msg !== 'undefined' && msg) { %><div class="flash"><%= msg %></div><% } %>
+<% if (typeof error !== 'undefined' && error) { %><div class="notice notice-error"><%= error %></div><% } %>

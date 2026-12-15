@@ -1,0 +1,22 @@
+<%# Lista de eventos agrupados por día. Recibe: events, ACTIONS %>
+<% const timeOf = (d) => formatTime(d, { seconds: true, hint: false }); %>
+<% const dayOf = (d) => new Date(d).toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }); %>
+<ol class="activity-list">
+  <% let lastDay = null; events.forEach((e) => { const def = ACTIONS[e.action] || { label: e.action, tone: 'info' }; const d = dayOf(e.at); %>
+    <% if (d !== lastDay) { lastDay = d; %><li class="activity-day"><%= d %></li><% } %>
+    <li class="activity-item activity-<%= def.tone %>">
+      <time datetime="<%= new Date(e.at).toISOString() %>"><%= timeOf(e.at) %></time>
+      <div class="activity-main">
+        <div class="activity-head">
+          <span class="activity-pill"><%= def.label %></span>
+          <strong><%= e.title %></strong>
+        </div>
+        <% if (e.detail) { %><p class="activity-detail"><%= e.detail %></p><% } %>
+        <% if (e.by) { %><p class="activity-by">👤 <%= e.by %></p><% } %>
+      </div>
+      <% if (e.amount !== null && e.amount !== undefined) { %>
+        <span class="activity-amount <%= e.amount >= 0 ? 'amount-in' : 'amount-out' %>"><%= e.amount >= 0 ? '+' : '−' %><%= formatPrice(Math.abs(e.amount)) %></span>
+      <% } %>
+    </li>
+  <% }) %>
+</ol>

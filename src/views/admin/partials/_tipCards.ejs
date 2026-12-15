@@ -1,0 +1,22 @@
+<%# Tarjetas por repartidor: cuánto suma y de qué direcciones. Recibe: couriers (de CashService.tipsReport). %>
+<% const where = (o) => (o.deliveryMethod === 'delivery' ? `📍 ${o.address || 'Sin dirección'}` : '🏪 Retiro en el local'); %>
+<% const when = (o) => o.deliveredAt || o.sentAt || o.updatedAt; %>
+<div class="courier-grid">
+  <% couriers.forEach((c) => { %>
+    <article class="courier-card" data-courier="<%= c.name %>" data-total="<%= c.total %>">
+      <header>
+        <span class="courier-name">🛵 <%= c.name %></span>
+        <strong class="courier-total"><%= formatPrice(c.total) %></strong>
+      </header>
+      <ul class="courier-orders">
+        <% c.orders.forEach((o) => { %>
+          <li>
+            <span class="courier-where"><%= where(o) %></span>
+            <span class="courier-amount"><%= formatPrice(o.changeTip) %></span>
+            <small class="muted">#<%= o.number %> · <%= o.customer.name %> · <%= when(o) ? formatTime(when(o), { hint: false }) : '' %><%= o.status !== 'entregado' ? ` · ${o.statusLabel.toLowerCase()} (aún sin entregar)` : '' %> · vuelto <%= formatPrice(o.change) %></small>
+          </li>
+        <% }) %>
+      </ul>
+    </article>
+  <% }) %>
+</div>

@@ -1,0 +1,32 @@
+# Blueprint de Render: New → Blueprint → elegir este repositorio.
+services:
+  - type: web
+    name: sushi-takeaway
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TZ
+        value: America/Argentina/Buenos_Aires
+      # Render expone un solo puerto: el panel queda en /admin
+      - key: ADMIN_PATH
+        value: /admin
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false # Render la pide al crear el servicio
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: STORE_NAME
+        value: Sushi Fizz
+      - key: DELIVERY_FEE
+        value: "1500"
+      - key: TRANSFER_ALIAS
+        value: sushi.takeaway.mp
+      - key: WHATSAPP_NUMBER
+        value: "+54 9 11 5555-0000"

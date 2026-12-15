@@ -1,0 +1,10 @@
+<div class="summary">
+  <div class="row"><span>Subtotal</span><span><%= formatPrice(pricing.subtotal) %></span></div>
+  <% if (pricing.deliveryFee) { %>
+    <div class="row"><span>Envío</span><span><%= formatPrice(pricing.deliveryFee) %></span></div>
+  <% } %>
+  <% if (pricing.discount && pricing.discount.amount) { %>
+    <div class="row discount-row"><span>Descuento<%= pricing.discount.kind === 'porcentaje' ? ` (${pricing.discount.value}%)` : '' %></span><span>−<%= formatPrice(pricing.discount.amount) %></span></div>
+  <% } %>
+  <div class="row total"><span>Total</span><span><%= formatPrice(pricing.total) %></span></div>
+</div>

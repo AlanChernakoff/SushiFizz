@@ -1,0 +1,10 @@
+<%# Borrar un arqueo. Usa el popup de confirmación (admin.js, form[data-delete-order]). Recibe: s (caja), count, compact %>
+<form accept-charset="UTF-8" method="post" action="/caja/<%= s.id %>/eliminar" class="inline" data-delete-order
+      data-title="¿Borrar el arqueo de la caja #<%= s.number %>?"
+      data-summary="<%= formatDateTime(s.openedAt) %> → <%= s.isOpen ? 'abierta' : formatDateTime(s.closedAt) %> · <%= count %> pedido<%= count === 1 ? '' : 's' %>"
+      data-impact="Sus pedidos y gastos/movimientos quedan sin caja. Después podés abrir otra caja poniendo la hora que corresponda y los toma de nuevo. El arqueo borrado queda en el historial."
+      data-impact-kind="cash">
+  <input type="hidden" name="reason">
+  <input type="hidden" name="by">
+  <button class="<%= typeof compact !== 'undefined' && compact ? 'link link-danger' : 'btn btn-ghost-danger' %>" type="submit" title="Borrar arqueo de la caja #<%= s.number %>">🗑 Borrar<%= typeof compact !== 'undefined' && compact ? '' : ' arqueo' %></button>
+</form>

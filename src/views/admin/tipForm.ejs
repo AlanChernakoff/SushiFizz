@@ -1,0 +1,26 @@
+<%- include('partials/header', { title: `Propina · pedido #${o.number}` }) %>
+<%# Formulario de propina de un pedido. Normalmente se carga en el popup; esta página es el respaldo si el popup no abre. %>
+<% const h = o.changeHandling; %>
+<section class="panel tip-page">
+  <form method="post" action="/caja/pedidos/<%= o.id %>/vuelto" class="modal-body">
+    <input type="hidden" name="mode" value="propina">
+    <input type="hidden" name="back" value="<%= back %>">
+    <div class="delete-icon tip-icon" aria-hidden="true">🛵</div>
+    <h2>Propina · pedido #<%= o.number %></h2>
+    <p class="tip-question">El vuelto es: <strong><%= formatPrice(o.change) %></strong></p>
+    <label class="tip-field"><span>Nombre del repartidor <span class="req">*</span></span>
+      <input type="text" name="courier" maxlength="40" required list="courier-names-page" placeholder="Ej.: Juan" autocomplete="off" value="<%= h && h.courier || '' %>">
+    </label>
+    <datalist id="courier-names-page"><% courierNames.forEach((n) => { %><option value="<%= n %>"><% }) %></datalist>
+    <label class="tip-field"><span>Monto de propina <span class="req">*</span> <small class="muted">de $ 0 hasta <%= formatPrice(o.change) %></small></span>
+      <input type="number" name="tip" inputmode="decimal" min="0" max="<%= o.change %>" step="any" required placeholder="$ 0" autocomplete="off" value="<%= o.changeTip || '' %>">
+    </label>
+    <input type="hidden" name="rest" value="transferencia">
+    <p class="tip-rest-line">💳 El resto del vuelto se le transfiere al cliente.</p>
+    <div class="modal-actions">
+      <a class="btn" href="<%= back %>">Cancelar</a>
+      <button type="submit" class="btn btn-tip-solid">Confirmar propina</button>
+    </div>
+  </form>
+</section>
+<%- include('partials/footer', { courierNames }) %>

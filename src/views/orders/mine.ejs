@@ -1,0 +1,13 @@
+<%- include('../partials/header', { title: 'Mis pedidos', back: { href: '/', label: 'Volver al menú' } }) %>
+<section class="panel" data-my-orders-url="/mis-pedidos/estado" data-my-orders-version="<%= version %>">
+  <h1>📍 Mis pedidos</h1>
+  <% if (!myOrders.length) { %>
+    <p class="muted">Todavía no hiciste pedidos desde este navegador. La lista se guarda en este celular o navegador por 4 horas: si ya pasó ese tiempo, abrí el link de seguimiento de tu pedido y vuelve a aparecer acá.</p>
+    <a class="btn btn-primary" href="/">Ver el menú</a>
+  <% } else { %>
+    <p class="muted">Cada pedido tiene su propio estado. Tocá uno para ver el detalle y el seguimiento.</p>
+    <%- include('../partials/myOrders', { list: myOrders }) %>
+    <p class="my-orders-note">⏱ Esta lista se guarda <strong>en este celular o navegador por 4 horas</strong>. Después deja de aparecer acá, pero tus pedidos siguen en pie: entrá con el <strong>link de seguimiento</strong> de cada pedido para volver a verlos.</p>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

@@ -1,0 +1,30 @@
+</main>
+
+<%# Popup de confirmación para borrar pedidos (lo usa admin.js con los formularios data-delete-order) %>
+<dialog class="modal confirm-modal delete-modal" id="delete-modal" aria-labelledby="delete-title">
+  <div class="modal-body">
+    <div class="delete-icon" aria-hidden="true">🗑</div>
+    <h2 id="delete-title" data-dm-title>¿Borrar el pedido?</h2>
+    <p class="muted" data-dm-summary></p>
+    <p class="delete-impact" data-dm-impact></p>
+    <div class="field-grid">
+      <label><span>Motivo <span class="req">*</span></span>
+        <input type="text" maxlength="200" required placeholder="Ej.: pedido duplicado" data-dm-reason>
+      </label>
+      <label><span>Responsable <span class="muted">(opcional)</span></span>
+        <input type="text" maxlength="60" placeholder="Quién lo borra" data-dm-by>
+      </label>
+    </div>
+    <p class="tip-error" data-dm-error hidden>⚠ Escribí el motivo para poder borrar el pedido.</p>
+    <p class="small muted">Queda registrado con fecha y hora.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn" data-dm-cancel>Cancelar</button>
+      <button type="button" class="btn btn-danger-solid" data-dm-ok>Sí, borrar</button>
+    </div>
+  </div>
+</dialog>
+<%- include('_tipModal') %>
+<script src="/js/schedule-ui.js?v=<%= assetV %>"></script>
+<script src="/js/admin.js?v=<%= assetV %>"></script>
+</body>
+</html>

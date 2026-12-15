@@ -1,0 +1,132 @@
+<% const D = config.deliveryMethods, P = config.paymentMethods; %>
+<% const isEdit = Boolean(order); %>
+<% const isDelivery = values.deliveryMethod === D.DELIVERY; %>
+<% const err = (k) => errors[k] ? `<span class="error">${errors[k]}</span>` : ''; %>
+<%- include('../partials/header', { title: isEdit ? `Modificar #${order.number}` : 'Nuevo pedido', back: { href: `/?${listQuery}${isEdit ? '#pedido-' + order.id : ''}`, label: 'Pedidos' } }) %>
+
+<div class="admin-head">
+  <h1><%= isEdit ? `Modificar pedido #${order.number}` : 'Nuevo pedido' %></h1>
+  <% if (isEdit) { %><span class="status-pill status-<%= order.status %>"><%= order.statusLabel %></span><% } %>
+</div>
+<% if (isEdit) { %>
+  <p class="muted">Agregá o quitá productos, salsas y cubiertos. El total y el cobro se recalculan al guardar.<% if (order.source === 'web') { %> El cliente ve el cambio en la página de su pedido.<% } %></p>
+<% } %>
+<% if (errors.form) { %><div class="notice notice-error"><%= errors.form %></div><% } %>
+
+<form accept-charset="UTF-8" method="post" action="<%= isEdit ? `/pedidos/${order.id}/editar?${listQuery}` : `/pedidos/nuevo?${listQuery}` %>" class="order-form" data-order-form <% if (isEdit && order.discount) { %>data-discount-kind="<%= order.discount.kind %>" data-discount-value="<%= order.discount.value %>"<% } %>>
+  <section class="card-section">
+    <header class="card-section-head"><h2>¿Dónde?</h2></header>
+    <div class="segmented segmented-lg" role="radiogroup" aria-label="Tipo de pedido">
+      <label><input type="radio" name="deliveryMethod" value="<%= D.PICKUP %>" <%= !isDelivery ? 'checked' : '' %> data-delivery-toggle><span>🏪 Mostrador <small>retira en el local</small></span></label>
+      <label><input type="radio" name="deliveryMethod" value="<%= D.DELIVERY %>" <%= isDelivery ? 'checked' : '' %> data-delivery-toggle><span>🛵 Delivery <small>+<%= formatPrice(config.deliveryFee) %> envío</small></span></label>
+    </div>
+
+    <div class="field-grid">
+      <label class="field">
+        <span class="field-label">Nombre <span class="req" data-delivery-only <%= isDelivery ? '' : 'hidden' %>>*</span></span>
+        <input type="text" name="name" maxlength="80" value="<%= values.name %>" placeholder="Opcional en mostrador" autocomplete="off">
+        <%- err('name') %>
+      </label>
+      <label class="field">
+        <span class="field-label">Teléfono <span class="req" data-delivery-only <%= isDelivery ? '' : 'hidden' %>>*</span></span>
+        <input type="text" name="phone" maxlength="20" inputmode="tel" value="<%= values.phone %>" autocomplete="off">
+        <%- err('phone') %>
+      </label>
+      <label class="field field-wide" data-delivery-only <%= isDelivery ? '' : 'hidden' %>>
+        <span class="field-label">Dirección de entrega <span class="req">*</span></span>
+        <input type="text" name="address" maxlength="160" value="<%= values.address %>" autocomplete="off">
+        <%- err('address') %>
+      </label>
+    </div>
+  </section>
+
+  <% if (!isEdit || order.isEditable) { %>
+    <section class="card-section">
+      <header class="card-section-head"><h2>¿Para cuándo?</h2></header>
+      <%- include('../../partials/whenPicker', { slots, value: when, error: errors.schedule, nowText: '🍣 Para ahora: entra a Para aceptar (o directo a Activos si lo aceptás al guardar).', laterText: 'Queda programado para' }) %>
+      <p class="muted small">Un pedido programado se puede aceptar recién <%= config.schedule.unlockMinutes %> minutos antes del horario. Hasta entonces queda en "Programados" con un contador.</p>
+    </section>
+  <% } else if (order.wantedFor) { %>
+    <p class="when-line is-scheduled">🗓 Programado para <%= whenLabel(order.wantedFor).replace(/^./, (c) => c.toLowerCase()) %></p>
+  <% } %>
+
+  <section class="card-section">
+    <header class="card-section-head"><h2>Productos</h2></header>
+    <%- include('../../partials/orderEditor', { catalog, lines, fee: config.deliveryFee, error: errors.items }) %>
+  </section>
+
+  <section class="card-section">
+    <header class="card-section-head"><h2>Pago</h2></header>
+    <% const mode = values.payMode; %>
+    <%# En "modificar", el cobro solo se toca si se cambia algo en esta sección (payTouched lo marca admin.js) %>
+    <input type="hidden" name="payTouched" value="<%= isEdit ? (values.payTouched || '') : '1' %>" data-pay-touched>
+    <div class="segmented pay-modes" role="radiogroup" aria-label="Cómo paga">
+      <label><input type="radio" name="payMode" value="<%= P.CASH %>" <%= mode === P.CASH ? 'checked' : '' %>><span>💵 Efectivo</span></label>
+      <label><input type="radio" name="payMode" value="<%= P.TRANSFER %>" <%= mode === P.TRANSFER ? 'checked' : '' %>><span>💳 Transferencia</span></label>
+      <label><input type="radio" name="payMode" value="dividido" <%= mode === 'dividido' ? 'checked' : '' %>><span>💵 + 💳 Dividido</span></label>
+    </div>
+    <%- err('paymentMethod') %>
+
+    <div class="field-grid pay-split-fields" data-split-only <%= mode === 'dividido' ? '' : 'hidden' %>>
+      <label class="field">
+        <span class="field-label">💵 En efectivo</span>
+        <input type="text" name="payCash" inputmode="decimal" value="<%= values.payCash %>" placeholder="$ 0" autocomplete="off" data-pay-cash>
+      </label>
+      <label class="field">
+        <span class="field-label">💳 Por transferencia</span>
+        <input type="text" name="payTransfer" inputmode="decimal" value="<%= values.payTransfer %>" placeholder="$ 0" autocomplete="off" data-pay-transfer>
+      </label>
+      <div class="field-wide pay-fill">
+        <button type="button" class="chip" data-fill="transfer">Completar el resto con transferencia</button>
+        <button type="button" class="chip" data-fill="cash">Completar el resto con efectivo</button>
+      </div>
+    </div>
+    <%- err('payments') %>
+
+    <div class="field-grid" data-cash-only <%= mode === P.TRANSFER ? 'hidden' : '' %>>
+      <label class="field">
+        <span class="field-label">Abona con <span class="muted">(billete que entrega, para el vuelto)</span></span>
+        <input type="text" name="cashGiven" inputmode="decimal" value="<%= values.cashGiven %>" placeholder="$ 0" autocomplete="off" data-cash-given>
+        <%- err('cashGiven') %>
+      </label>
+    </div>
+
+    <div class="pay-status" data-pay-status aria-live="polite"></div>
+    <% if (isEdit) { %><p class="muted small">Si no cambiás nada en esta sección, el cobro se ajusta solo al nuevo total.</p><% } %>
+  </section>
+
+  <section class="card-section">
+    <div class="field-grid">
+      <% if (!isEdit) { %>
+        <label class="field field-wide">
+          <span class="field-label">Nota interna</span>
+          <input type="text" name="notes" maxlength="200" value="<%= values.notes || '' %>" placeholder="Ej.: lo pasa a buscar a las 21:30">
+        </label>
+      <% } %>
+      <label class="field">
+        <span class="field-label">Responsable</span>
+        <input type="text" name="by" maxlength="60" value="<%= values.by || '' %>" placeholder="Quién lo carga">
+      </label>
+      <% if (!isEdit) { %>
+        <label class="check-field">
+          <input type="checkbox" name="accept" value="1" <%= values.accept === '1' ? 'checked' : '' %> data-accept-toggle>
+          <span>Aceptar el pedido al guardarlo <small class="muted">(pasa directo a Activos; si está programado, espera a que se habilite)</small></span>
+        </label>
+      <% } %>
+    </div>
+    <% if (!isEdit) { %>
+      <div class="discount-box" data-discount-box <%= values.accept === '1' ? '' : 'hidden' %>>
+        <%- include('../partials/_discountFields', { values, reasons: discountReasons }) %>
+        <%- err('discount') %>
+      </div>
+    <% } else if (order.discount) { %>
+      <p class="discount-note">🏷 Tiene descuento de <strong><%= formatPrice(order.discount.amount) %></strong> (<%= order.discount.kind === 'porcentaje' ? order.discount.value + '%' : 'fijo' %> · <%= order.discount.reason %>). Se recalcula con los productos.</p>
+    <% } %>
+    <footer class="card-section-foot">
+      <a class="btn" href="/?<%= listQuery %>">Cancelar</a>
+      <button class="btn btn-primary btn-lg" type="submit" data-save-order><%= isEdit ? 'Guardar cambios' : 'Cargar pedido' %> · <span data-save-total>$ 0</span></button>
+    </footer>
+  </section>
+</form>
+
+<%- include('../partials/footer') %>

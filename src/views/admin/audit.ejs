@@ -1,0 +1,27 @@
+<%- include('partials/header', { title: 'Historial reservado', back: { href: '/', label: 'Pedidos' } }) %>
+<% const q = (extra) => new URLSearchParams(Object.entries({ dia: filters.day, q: filters.q, ...extra }).filter(([, v]) => v)).toString(); %>
+
+<div class="admin-head">
+  <h1>🔒 Historial reservado</h1>
+</div>
+<p class="muted">Pedidos borrados, cambios de método de pago, pagos divididos, montos cobrados y cambios en el valor de los pedidos. No aparece en el menú ni en el registro de actividad, y no se puede editar ni borrar.</p>
+
+<section class="card-section audit-section">
+  <form accept-charset="UTF-8" method="get" action="/reservado" class="entries-filters">
+    <div class="chips chips--small">
+      <a class="chip <%= !filters.day ? 'active' : '' %>" href="/reservado?<%= q({ dia: '' }) %>">Todos los días</a>
+      <a class="chip <%= filters.day === presets.today ? 'active' : '' %>" href="/reservado?<%= q({ dia: presets.today }) %>">Hoy</a>
+      <a class="chip <%= filters.day === presets.yesterday ? 'active' : '' %>" href="/reservado?<%= q({ dia: presets.yesterday }) %>">Ayer</a>
+    </div>
+    <label class="inline-field">Día <input type="date" name="dia" value="<%= filters.day %>" max="<%= presets.today %>" data-submit-on-change></label>
+    <label class="inline-field">Buscar <input type="search" name="q" value="<%= filters.q %>" placeholder="N° de pedido, cliente, motivo…"></label>
+  </form>
+
+  <% if (!events.length) { %>
+    <p class="empty-state">No hay movimientos reservados<%= filters.day || filters.q ? ' con estos filtros' : ' todavía' %>.</p>
+  <% } else { %>
+    <%- include('partials/_activityList', { events, ACTIONS }) %>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

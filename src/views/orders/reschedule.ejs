@@ -1,0 +1,19 @@
+<%- include('../partials/header', { title: 'Reprogramar pedido #' + order.number, back: { href: '/pedidos/' + order.id, label: 'Volver a mi pedido' } }) %>
+<% const unlock = config.schedule.unlockMinutes; %>
+
+<section class="panel edit-order reschedule-page">
+  <h1>Reprogramar pedido #<%= order.number %></h1>
+  <p class="when-line <%= order.wantedFor ? 'is-scheduled' : '' %>">Ahora: <strong><%= order.wantedFor ? whenLabel(order.wantedFor) : 'lo antes posible' %></strong></p>
+  <p class="muted">Elegí el nuevo día y horario. Lo empezamos a preparar <%= unlock %> minutos antes, y hasta que el local lo acepte lo podés volver a cambiar.</p>
+
+  <div class="notice notice-error" data-locked-notice hidden>El local acaba de aceptar tu pedido: ya no se puede cambiar desde acá. <a href="/pedidos/<%= order.id %>">Ver mi pedido</a></div>
+  <form accept-charset="UTF-8" method="post" action="/pedidos/<%= order.id %>/reprogramar" class="form" data-order-form-client data-status-url="/pedidos/<%= order.id %>/estado">
+    <%- include('../partials/whenPicker', { slots, value: when, error: errors.schedule, laterText: 'Lo reprogramás para' }) %>
+    <div class="reschedule-actions">
+      <a class="btn" href="/pedidos/<%= order.id %>">Cancelar</a>
+      <button class="btn btn-primary" type="submit">🔁 Guardar nuevo horario</button>
+    </div>
+  </form>
+</section>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof title !== 'undefined' ? title + ' · ' : '' %><%= storeName %></title>
+  <link rel="icon" type="image/svg+xml" href="/img/logo.svg">
+  <link rel="stylesheet" href="/css/styles.css?v=<%= assetV %>">
+</head>
+<body>
+<header class="topbar">
+  <a href="/" class="brand"><img class="brand-logo" src="/img/logo.svg" alt=""><span><%= storeName %></span></a>
+  <div class="topbar-actions">
+    <% const mine = typeof myOrders !== 'undefined' ? myOrders : []; %>
+    <% if (mine.length > 1) { %>
+      <% if (currentPath !== '/mis-pedidos') { %><a href="/mis-pedidos" class="track-link" title="Ver todos tus pedidos y cómo va cada uno">📍 <span>Mis pedidos</span> (<%= mine.length %>)</a><% } %>
+    <% } else if (tracking && currentPath !== '/pedidos/' + tracking.id) { %>
+      <a href="/pedidos/<%= tracking.id %>" class="track-link" title="Ver el seguimiento de tu pedido">📍 <span>Mi pedido</span> #<%= tracking.number %></a>
+    <% } %>
+    <a href="/carrito" class="cart-link">Carrito <span class="badge"><%= cartCount %></span></a>
+  </div>
+</header>
+<main class="container">
+<% if (typeof back !== 'undefined' && back) { %>
+  <a class="back-btn" href="<%= back.href %>">← <%= back.label %></a>
+<% } %>
+<% if (flash) { %><div class="flash"><%= flash %></div><% } %>

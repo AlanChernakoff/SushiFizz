@@ -1,0 +1,102 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { createContainer } = require('../src/container');
+
+async function place(container, { name = 'Juan', deliveryMethod = 'delivery', paymentMethod = 'efectivo' } = {}) {
+  const store = {};
+  await container.cartService.addItem(store, { itemType: 'product', itemId: 'philadelphia', variantId: 'x10', quantity: 1, sauces: {}, cutlery: {} });
+  return container.orderService.placeOrder(store, {
+    customer: { name, phone: '1155556666' }, deliveryMethod, address: deliveryMethod === 'delivery' ? 'Calle 123' : null, paymentMethod,
+  });
+}
+
+test('circuito delivery: aceptar → listo → enviado → entregado', async () => {
+  const c = createContainer();
+  const s = c.orderService;
+  const o = await place(c);
+  await assert.rejects(() => s.markReady(o.id), /No se puede/);
+  await s.accept(o.id);
+  await assert.rejects(() => s.markPaid(o.id).then(() => s.markDelivered(o.id)), /No se puede/);
+  await s.markReady(o.id);
+  await assert.rejects(() => s.markPaid(o.id).then(() => s.markDelivered(o.id)), /No se puede/); // delivery: primero enviado
+  await s.markSent(o.id);
+  const done = await s.markPaid(o.id).then(() => s.markDelivered(o.id));
+  assert.strictEqual(done.status, 'entregado');
+  assert.ok(done.deliveredAt);
+});
+
+test('retiro: de listo pasa directo a entregado', async () => {
+  const c = createContainer();
+  const o = await place(c, { deliveryMethod: 'retiro' });
+  await c.orderService.accept(o.id);
+  await c.orderService.markReady(o.id);
+  await assert.rejects(() => c.orderService.markSent(o.id), /retirar/);
+  assert.strictEqual((await c.orderService.markPaid(o.id).then(() => c.orderService.markDelivered(o.id))).status, 'entregado');
+});
+
+test('caja: solo entregados, totales por método y filtros', async () => {
+  const c = createContainer();
+  const s = c.orderService;
+  const deliver = async (o) => { await s.accept(o.id); await s.markReady(o.id); await s.markPaid(o.id).then(() => s.markDelivered(o.id)); };
+  const a = await place(c, { name: 'Ana', deliveryMethod: 'retiro', paymentMethod: 'efectivo' });
+  const b = await place(c, { name: 'Bruno', deliveryMethod: 'retiro', paymentMethod: 'transferencia' });
+  await place(c, { name: 'Carla' }); // pendiente: no suma
+  await deliver(a); await deliver(b);
+
+  let r = await s.cashReport();
+  assert.strictEqual(r.totals.count, 2);
+  assert.strictEqual(r.totals.cash, a.total);
+  assert.strictEqual(r.totals.transfer, b.total);
+
+  await s.changePaymentMethod(b.id, 'efectivo');
+  r = await s.cashReport({ paymentMethod: 'efectivo' });
+  assert.strictEqual(r.totals.cash, a.total + b.total);
+  assert.strictEqual(r.totals.transfer, 0);
+
+  assert.strictEqual((await s.cashReport({ name: 'ana' })).totals.count, 1);
+  assert.strictEqual((await s.cashReport({ from: new Date(2000, 0, 1), to: new Date(2000, 0, 2) })).totals.count, 0);
+  await assert.rejects(() => s.changePaymentMethod(a.id, 'bitcoin'), /Datos inválidos/);
+});
+
+test('pago dividido: cada parte suma en su método y tiene que dar el total', async () => {
+  const c = createContainer();
+  const s = c.orderService;
+  const o = await place(c, { name: 'Dani', deliveryMethod: 'retiro', paymentMethod: 'efectivo' }); // 11.500
+  await s.accept(o.id); await s.markReady(o.id); await s.markPaid(o.id).then(() => s.markDelivered(o.id));
+
+  const updated = await s.setPayments(o.id, { efectivo: 6500, transferencia: 5000 });
+  assert.ok(updated.isSplitPayment);
+  assert.strictEqual(updated.paymentMethod, 'efectivo'); // el de mayor monto
+
+  const all = await s.cashReport();
+  assert.strictEqual(all.totals.cash, 6500);
+  assert.strictEqual(all.totals.transfer, 5000);
+  assert.strictEqual(all.totals.total, 11500);
+
+  const onlyTransfer = await s.cashReport({ paymentMethod: 'transferencia' });
+  assert.strictEqual(onlyTransfer.totals.total, 5000);
+  assert.strictEqual(onlyTransfer.orders[0].counted, 5000);
+
+  await s.changePaymentMethod(o.id, 'transferencia');
+  assert.strictEqual((await s.cashReport()).totals.transfer, 11500);
+});
+
+test('cobro distinto al total: guarda sobrante o restante y la caja suma lo cobrado', async () => {
+  const c = createContainer();
+  const s = c.orderService;
+  const o = await place(c, { name: 'Fede', deliveryMethod: 'retiro', paymentMethod: 'efectivo' }); // 11.500
+  await s.accept(o.id); await s.markReady(o.id); await s.markPaid(o.id).then(() => s.markDelivered(o.id));
+
+  let u = await s.setPayments(o.id, { efectivo: 11400, transferencia: 0 });
+  assert.strictEqual(u.paymentDiff, -100); // restante
+  let r = await s.cashReport();
+  assert.strictEqual(r.totals.cash, 11400);
+  assert.strictEqual(r.totals.paymentDiff, -100);
+
+  u = await s.setPayments(o.id, { efectivo: 10000, transferencia: 2000 });
+  assert.strictEqual(u.paymentDiff, 500); // sobrante
+  r = await s.cashReport();
+  assert.strictEqual(r.totals.transfer, 2000);
+  assert.strictEqual(r.totals.total, 12000);
+  await assert.rejects(() => s.setPayments(o.id, { efectivo: 0, transferencia: 0 }), /Datos inválidos/);
+});

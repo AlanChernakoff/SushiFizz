@@ -1,0 +1,97 @@
+<%- include('../partials/header', { title: 'Finalizar pedido', back: { href: '/carrito', label: 'Volver al carrito' } }) %>
+<% const err = (k) => errors[k] ? `<span class="error">${errors[k]}</span>` : ''; %>
+<% const D = config.deliveryMethods, P = config.paymentMethods; %>
+<% const itemsText = pricing.lines.map((l) => `${l.quantity}× ${l.name}`).join(', '); %>
+
+<h1>Finalizar pedido</h1>
+<div class="checkout">
+  <form accept-charset="UTF-8" method="post" action="/pedidos" class="form" id="checkout-form" data-checkout data-items="<%= itemsText %>" data-when="<%= wantedFor ? whenLabel(wantedFor) : '' %>">
+    <div class="when-chip-row <%= errors.schedule ? 'has-error' : '' %>">
+      <span class="when-chip"><%= wantedFor ? '🗓' : '🍣' %> <strong><%= wantedFor ? `Programado: ${whenLabel(wantedFor)}` : 'Para ahora · lo antes posible' %></strong></span>
+      <a class="btn btn-sm" href="/carrito#para-cuando">Cambiar</a>
+    </div>
+    <%- err('schedule') %>
+
+    <label>Nombre <input name="name" value="<%= values.name || '' %>" required autocomplete="name"></label><%- err('name') %>
+    <label>Teléfono <input name="phone" value="<%= values.phone || '' %>" required inputmode="tel" autocomplete="tel"></label><%- err('phone') %>
+
+    <fieldset>
+      <legend>Entrega</legend>
+      <div class="options">
+        <label class="option"><input type="radio" name="deliveryMethod" value="<%= D.PICKUP %>" <%= values.deliveryMethod === D.PICKUP ? 'checked' : '' %>> Retiro en el local</label>
+        <label class="option"><input type="radio" name="deliveryMethod" value="<%= D.DELIVERY %>" <%= values.deliveryMethod === D.DELIVERY ? 'checked' : '' %>> Delivery (+<%= formatPrice(config.deliveryFee) %>)</label>
+      </div>
+      <%- err('deliveryMethod') %>
+    </fieldset>
+
+    <label data-show-when-delivery>Dirección <input name="address" value="<%= values.address || '' %>" autocomplete="street-address"></label><%- err('address') %>
+
+    <fieldset>
+      <legend>Pago</legend>
+      <div class="options">
+        <label class="option"><input type="radio" name="paymentMethod" value="<%= P.CASH %>" required <%= values.paymentMethod === P.CASH ? 'checked' : '' %>> 💵 Efectivo</label>
+        <label class="option"><input type="radio" name="paymentMethod" value="<%= P.TRANSFER %>" <%= values.paymentMethod === P.TRANSFER ? 'checked' : '' %>> 💳 Transferencia</label>
+      </div>
+      <%- err('paymentMethod') %>
+    </fieldset>
+
+    <%# Lo completa el popup "¿Con cuánto abonás?" (solo efectivo) %>
+    <input type="hidden" name="cashGiven" value="<%= values.cashGiven || '' %>">
+    <%# Si el efectivo no alcanza, el resto por transferencia %>
+    <input type="hidden" name="transferPart" value="">
+    <%- err('cashGiven') %>
+
+    <button class="btn btn-primary btn-lg" type="submit">Pagar</button>
+    <p class="muted small">Antes de enviar el pedido te pedimos que lo confirmes.</p>
+  </form>
+
+  <aside>
+    <h3>Resumen</h3>
+    <ul class="lines compact">
+      <% pricing.lines.forEach((l) => { %>
+        <li class="row"><span><%= l.quantity %>× <%= l.name %></span><span><%= formatPrice(l.lineTotal) %></span></li>
+      <% }) %>
+    </ul>
+    <div data-summary data-subtotal="<%= pricing.subtotal %>" data-fee="<%= config.deliveryFee %>" data-delivery="<%= D.DELIVERY %>">
+      <%- include('../partials/summary', { pricing }) %>
+    </div>
+  </aside>
+</div>
+
+<%# Paso 1: confirmar la compra %>
+<dialog class="modal confirm-modal" id="confirm-modal" aria-labelledby="confirm-title">
+  <div class="modal-body">
+    <h2 id="confirm-title">¿Confirmás tu compra?</h2>
+    <p class="confirm-text" data-confirm-text></p>
+    <div class="confirm-total"><span>Total</span><strong data-confirm-total></strong></div>
+    <p class="muted small">Al tocar <strong>Sí</strong> aceptás el pedido y se lo enviamos al local.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn" data-close>Volver</button>
+      <button type="button" class="btn btn-primary" data-confirm-yes>Sí, comprar</button>
+    </div>
+  </div>
+</dialog>
+
+<%# Paso 2 (efectivo): con cuánto abona %>
+<dialog class="modal confirm-modal" id="cash-modal" aria-labelledby="cash-title">
+  <div class="modal-body">
+    <h2 id="cash-title">¿Con cuánto abonás?</h2>
+    <p class="muted">El total es <strong data-cash-total></strong>. Así te llevamos el vuelto justo.</p>
+    <label class="cash-given">
+      <span class="sr-only">Monto con el que abonás</span>
+      <input type="text" inputmode="decimal" placeholder="Ej.: 60.000" autocomplete="off" data-cash-input>
+    </label>
+    <div class="chips chips--small cash-quick" data-cash-quick></div>
+    <p class="cash-change" data-cash-change></p>
+    <div class="cash-split" data-cash-split hidden>
+      <p>¿No te alcanza? Podés pagar <strong data-split-cash></strong> en efectivo y transferir <strong data-split-transfer></strong>.</p>
+      <button type="button" class="btn btn-sm" data-split-yes>Pagar el resto por transferencia</button>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" data-close>Volver</button>
+      <button type="button" class="btn btn-primary" data-cash-confirm disabled>Confirmar pedido</button>
+    </div>
+  </div>
+</dialog>
+
+<%- include('../partials/footer') %>

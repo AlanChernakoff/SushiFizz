@@ -1,0 +1,14 @@
+</main>
+<footer class="footer">© <%= new Date().getFullYear() %> <%= storeName %> · <a href="/creditos">Créditos de fotos</a></footer>
+<dialog class="modal" id="item-modal" aria-label="Detalle del producto">
+  <button class="modal-close" type="button" data-close aria-label="Cerrar">×</button>
+  <div class="modal-body" data-modal-body></div>
+</dialog>
+<dialog class="lightbox" id="image-lightbox" aria-label="Imagen ampliada">
+  <button class="modal-close" type="button" data-close aria-label="Cerrar">×</button>
+  <img alt="" data-lightbox-img>
+</dialog>
+<script src="/js/schedule-ui.js?v=<%= assetV %>"></script>
+<script src="/js/app.js?v=<%= assetV %>"></script>
+</body>
+</html>

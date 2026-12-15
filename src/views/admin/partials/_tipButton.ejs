@@ -1,0 +1,9 @@
+<%# Botón azul "Propina" al lado del vuelto: abre el popup (admin.js · #tip-modal); sin JS abre el formulario del pedido, nunca otra página. Recibe: o, back. %>
+<%# Solo en pedidos ENVIADOS (en viaje), antes de marcarlos entregados. %>
+<% if (o.change > 0 && o.status === 'enviado' && o.deliveryMethod === 'delivery') { %>
+  <% const h = o.changeHandling; %>
+  <a class="btn btn-xs btn-tip <%= o.changeTip ? 'has-tip' : '' %>" role="button" href="/caja/pedidos/<%= o.id %>/propina?back=<%= encodeURIComponent(back) %>" data-tip-open
+          data-action="/caja/pedidos/<%= o.id %>/vuelto" data-tip-back="<%= back %>" data-number="<%= o.number %>" data-change="<%= o.change %>"
+          data-tip="<%= o.changeTip || '' %>" data-courier="<%= h && h.courier || '' %>" data-rest="<%= h && h.restMode || 'efectivo' %>"
+          title="Cuánto del vuelto le queda al repartidor">🛵 Propina<%= o.changeTip ? ` ${formatPrice(o.changeTip)}` : '' %></a>
+<% } %>

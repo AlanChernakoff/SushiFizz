@@ -1,0 +1,36 @@
+<%#
+  Campos del descuento (cargar pedido y tarjetas en Activos). Lo maneja admin.js ([data-discount-fields]).
+  Recibe: values ({ discountKind, discountValue, discountReason, discountNote }), reasons, base (subtotal, opcional).
+%>
+<% const k = values.discountKind || 'ninguno'; %>
+<div class="discount-fields" data-discount-fields <% if (typeof base !== 'undefined') { %>data-base="<%= base %>" data-fee="<%= typeof fee !== 'undefined' ? fee : 0 %>"<% } %>>
+  <p class="field-label">🏷 Descuento <span class="muted small">(solo pedidos en Activos)</span></p>
+  <div class="segmented segmented-sm" role="radiogroup" aria-label="Tipo de descuento">
+    <label><input type="radio" name="discountKind" value="ninguno" <%= k === 'ninguno' ? 'checked' : '' %>><span>Sin descuento</span></label>
+    <label><input type="radio" name="discountKind" value="porcentaje" <%= k === 'porcentaje' ? 'checked' : '' %>><span>% Porcentaje</span></label>
+    <label><input type="radio" name="discountKind" value="fijo" <%= k === 'fijo' ? 'checked' : '' %>><span>$ Monto fijo</span></label>
+  </div>
+  <div class="discount-detail" data-discount-detail <%= k === 'ninguno' ? 'hidden' : '' %>>
+    <div class="discount-quick" data-discount-quick="porcentaje" <%= k === 'porcentaje' ? '' : 'hidden' %>>
+      <% [5, 10, 15, 20, 50, 100].forEach((p) => { %><button type="button" class="chip" data-discount-pick="<%= p %>"><%= p %>%</button><% }) %>
+    </div>
+    <div class="field-grid">
+      <label class="field">
+        <span class="field-label" data-discount-value-label><%= k === 'fijo' ? 'Monto a descontar ($)' : 'Porcentaje (%)' %></span>
+        <input type="text" name="discountValue" inputmode="decimal" value="<%= values.discountValue || '' %>" autocomplete="off" data-discount-value>
+      </label>
+      <label class="field">
+        <span class="field-label">Motivo</span>
+        <select name="discountReason" data-discount-reason>
+          <option value="">Elegí un motivo…</option>
+          <% reasons.forEach((r) => { %><option <%= values.discountReason === r ? 'selected' : '' %>><%= r %></option><% }) %>
+        </select>
+      </label>
+      <label class="field field-wide" data-discount-note <%= values.discountReason === 'Otro' ? '' : 'hidden' %>>
+        <span class="field-label">Detalle del motivo</span>
+        <input type="text" name="discountNote" maxlength="120" value="<%= values.discountNote || '' %>" placeholder="Ej.: se quemó un roll">
+      </label>
+    </div>
+    <p class="discount-preview small" data-discount-preview aria-live="polite"></p>
+  </div>
+</div>

@@ -1,0 +1,73 @@
+<%- include('../partials/header', { title: 'Registro de cajas' }) %>
+<%- include('_tabs') %>
+
+<% if (justClosed) { %>
+  <% const s = justClosed.session; %>
+  <section class="card-section just-closed">
+    <header class="card-section-head">
+      <h2>✅ Caja #<%= s.number %> cerrada</h2>
+      <p>De <%= formatDateTime(s.openedAt) %> a <%= formatDateTime(s.closedAt) %><%= s.closedBy ? ` · cerró ${s.closedBy}` : '' %>
+        · <%= justClosed.count %> pedido<%= justClosed.count === 1 ? '' : 's' %> · <a href="/caja/registro/<%= s.id %>">Ver pedidos incluidos</a></p>
+    </header>
+    <%- include('_arqueo', { summary: justClosed }) %>
+    <% if (s.closeNote) { %><p class="small">📝 <%= s.closeNote %></p><% } %>
+  </section>
+<% } %>
+
+<section class="card-section">
+  <header class="card-section-head">
+    <h2>Todas las cajas</h2>
+    <p>Esperado = inicial + recibido − vueltos − propinas − gastos ± movimientos (un vuelto transferido al cliente queda en el efectivo y sale de la transferencia). Diferencia = contado − esperado (<span class="diff diff-over">+</span> sobrante, <span class="diff diff-short">−</span> faltante).</p>
+  </header>
+
+  <% if (!rows.length) { %>
+    <p class="empty-state">Todavía no hay cajas. <a href="/caja">Abrí la primera</a>.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="data-table history-table">
+        <colgroup>
+          <col><col><col><col class="col-count">
+          <col class="col-money"><col class="col-money"><col class="col-diff">
+          <col class="col-money"><col class="col-money"><col class="col-diff">
+          <col class="col-action">
+        </colgroup>
+        <thead>
+          <tr class="group-row">
+            <th colspan="4"></th>
+            <th colspan="3" class="group group-cash">💵 Efectivo</th>
+            <th colspan="3" class="group group-transfer">💳 Transferencia</th>
+            <th></th>
+          </tr>
+          <tr>
+            <th>Caja</th><th>Apertura</th><th>Cierre</th><th class="center">Pedidos</th>
+            <th class="center group-start">Esperado</th><th class="center">Contado</th><th class="center">Diferencia</th>
+            <th class="center group-start">Esperado</th><th class="center">Contado</th><th class="center">Diferencia</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% const when = (d) => { const [day, time] = formatDateTime(d).split(', '); return `${day}<br><span class="muted">${time}</span>`; }; %>
+          <% const short = (i) => i.text.replace(/ (sobrante|faltante)$/, '').replace('✓ Cuadra', '✓'); %>
+          <% rows.forEach(({ session: s, count, cash, transfer }) => { %>
+            <% const dc = diffInfo(cash.diff), dt = diffInfo(transfer.diff); %>
+            <tr class="<%= s.isOpen ? 'is-open' : '' %> <%= justClosed && justClosed.session.id === s.id ? 'is-highlight' : '' %>">
+              <td><strong>#<%= s.number %></strong><% if (s.isOpen) { %><br><span class="status-pill status-confirmado">Abierta</span><% } %></td>
+              <td class="when"><%- when(s.openedAt) %><% if (s.openedBy) { %><small class="who"><%= s.openedBy %></small><% } %></td>
+              <td class="when"><%- s.isOpen ? '—' : when(s.closedAt) %><% if (s.closedBy) { %><small class="who"><%= s.closedBy %></small><% } %></td>
+              <td class="center"><%= count %></td>
+              <td class="center group-start"><%= formatPrice(cash.expected) %></td>
+              <td class="center"><%= cash.counted === null ? '—' : formatPrice(cash.counted) %></td>
+              <td class="center"><span class="diff <%= dc.cls %>" title="<%= dc.text %>"><%= short(dc) %></span></td>
+              <td class="center group-start"><%= formatPrice(transfer.expected) %></td>
+              <td class="center"><%= transfer.counted === null ? '—' : formatPrice(transfer.counted) %></td>
+              <td class="center"><span class="diff <%= dt.cls %>" title="<%= dt.text %>"><%= short(dt) %></span></td>
+              <td class="center row-actions"><a class="btn btn-sm" href="<%= s.isOpen ? '/caja' : `/caja/registro/${s.id}` %>">Ver</a> <%- include('_deleteSession', { s, count, compact: true }) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

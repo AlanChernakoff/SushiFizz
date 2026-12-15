@@ -1,0 +1,47 @@
+<%#
+  "¿Para cuándo?": para ahora o programado (día + horario). Lo maneja /js/app.js ([data-when-picker]).
+  Recibe: slots (días con horarios), value ({ mode, day, time }), autosave (URL para guardar al elegir, opcional), error.
+%>
+<% const v = value || { mode: 'now' }; %>
+<% const isLater = v.mode === 'later'; %>
+<% const selectedDay = isLater && slots.some((s) => s.date === v.day) ? v.day : (slots[0] && slots[0].date); %>
+<div class="when-picker" data-when-picker <% if (typeof autosave !== 'undefined' && autosave) { %>data-autosave="<%= autosave %>"<% } %>
+     <% if (typeof nowText !== 'undefined') { %>data-now-text="<%= nowText %>"<% } %> <% if (typeof laterText !== 'undefined') { %>data-later-text="<%= laterText %>"<% } %>>
+  <div class="when-modes" role="radiogroup" aria-label="¿Para cuándo?">
+    <label class="when-mode">
+      <input type="radio" name="when" value="now" <%= !isLater ? 'checked' : '' %>>
+      <span><span class="when-icon" aria-hidden="true">🍣</span><b>Para ahora</b><small>Lo antes posible</small></span>
+    </label>
+    <label class="when-mode">
+      <input type="radio" name="when" value="later" <%= isLater ? 'checked' : '' %> <%= slots.length ? '' : 'disabled' %>>
+      <span><span class="when-icon" aria-hidden="true">🗓</span><b>Programar</b><small><%= slots.length ? 'Elegí día y horario' : 'Sin horarios disponibles' %></small></span>
+    </label>
+  </div>
+
+  <div class="when-later" data-when-later <%= isLater ? '' : 'hidden' %>>
+    <p class="when-step">Día</p>
+    <div class="when-days" role="radiogroup" aria-label="Día">
+      <% slots.forEach((d) => { %>
+        <label class="when-day">
+          <input type="radio" name="whenDay" value="<%= d.date %>" <%= d.date === selectedDay ? 'checked' : '' %>>
+          <span><b><%= d.title %></b><small><%= d.sub %></small></span>
+        </label>
+      <% }) %>
+    </div>
+    <p class="when-step">Horario</p>
+    <% slots.forEach((d) => { %>
+      <div class="when-times" role="radiogroup" aria-label="Horario del <%= d.title %>" data-when-times="<%= d.date %>" <%= d.date === selectedDay ? '' : 'hidden' %>>
+        <% d.times.forEach((t) => { %>
+          <label class="when-time">
+            <input type="radio" name="whenTime" value="<%= t %>" <%= isLater && v.day === d.date && v.time === t ? 'checked' : '' %>>
+            <% const [tm, sfx] = formatClock(t, { hint: false }).split(/ (?=[ap]\. m\.)/); %>
+            <span><%= tm %> <small><%= sfx %></small></span>
+          </label>
+        <% }) %>
+      </div>
+    <% }) %>
+  </div>
+
+  <p class="when-summary" data-when-summary aria-live="polite"></p>
+  <% if (typeof error !== 'undefined' && error) { %><p class="error"><%= error %></p><% } %>
+</div>

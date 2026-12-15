@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 468" role="img" aria-label="Sushi Fizz">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#3f9a66"/><stop offset="1" stop-color="#1f5c39"/></radialGradient>
+  <clipPath id="disc"><circle cx="200" cy="236" r="184"/></clipPath>
+</defs>
+<circle cx="200" cy="236" r="190" fill="#10231a"/>
+<circle cx="200" cy="236" r="184" fill="#1f5c39"/>
+<circle cx="200" cy="236" r="177" fill="none" stroke="#f4ecd8" stroke-width="2"/>
+<circle cx="200" cy="236" r="150" fill="url(#bg)" stroke="#f4ecd8" stroke-width="3"/>
+<g fill="#f4ecd8"><polygon points="331.0,126.1 328.6,130.4 331.6,134.3 326.7,133.3 323.9,137.4 323.4,132.5 318.6,131.1 323.1,129.0 323.0,124.1 326.3,127.7"/><polygon points="356.2,166.4 352.7,169.9 354.5,174.5 350.1,172.2 346.3,175.4 347.1,170.5 343.0,167.8 347.9,167.1 349.1,162.3 351.3,166.7"/><polygon points="369.3,212.2 365.0,214.6 365.5,219.5 361.9,216.1 357.4,218.0 359.5,213.6 356.2,209.9 361.1,210.5 363.6,206.3 364.5,211.1"/><polygon points="69.0,126.1 73.7,127.7 77.0,124.1 76.9,129.0 81.4,131.1 76.6,132.5 76.1,137.4 73.3,133.3 68.4,134.3 71.4,130.4"/><polygon points="43.8,166.4 48.7,166.7 50.9,162.3 52.1,167.1 57.0,167.8 52.9,170.5 53.7,175.4 49.9,172.2 45.5,174.5 47.3,169.9"/><polygon points="30.7,212.2 35.5,211.1 36.4,206.3 38.9,210.5 43.8,209.9 40.5,213.6 42.6,218.0 38.1,216.1 34.5,219.5 35.0,214.6"/></g>
+
+<g stroke="#10231a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<!-- TORSO -->
+<g clip-path="url(#disc)">
+  <path d="M92 460 L92 292 C100 264 130 252 152 246 L256 246 C278 252 308 264 316 292 L316 460 Z" fill="#ffffff"/>
+  <path d="M92 460 L92 292 C100 264 130 252 152 246 L166 246 C136 262 122 290 120 460 Z" fill="#d3dfd6" stroke="none"/>
+  <path d="M160 246 L204 276 L250 246" fill="none" stroke-width="4"/>
+  <path d="M146 278 L262 278 L270 460 L138 460 Z" fill="#1f5c39"/>
+  <path d="M146 278 L164 278 L160 460 L138 460 Z" fill="#17472c" stroke="none"/>
+</g>
+<path d="M172 250 L156 280 M236 250 L252 280" stroke="#10231a" stroke-width="14"/>
+<path d="M172 250 L156 280 M236 250 L252 280" stroke="#1f5c39" stroke-width="7"/>
+<!-- cuello -->
+<path d="M162 222 L160 248 L204 276 L250 248 L248 222 Z" fill="#647d82"/>
+
+<!-- BRAZO DERECHO (por debajo) -->
+<path d="M310 292 C308 316 308 340 310 362 L348 362 C348 340 346 316 344 292 Z" fill="#647d82"/>
+<path d="M352 348 L382 342 L364 356 L382 370 L352 374 Z" fill="#647d82"/>
+<path d="M352 350 C368 392 334 414 296 410 C256 406 208 396 168 388 L170 358 C212 346 318 322 352 350 Z" fill="#86a0a4"/>
+<path d="M358 372 C356 398 330 414 296 410 C256 406 208 396 168 388 L168 380 C210 388 256 396 292 396 C322 396 346 388 358 372 Z" fill="#647d82" stroke="none"/>
+<path d="M352 350 C368 392 334 414 296 410 C256 406 208 396 168 388" fill="none"/>
+<!-- manga derecha -->
+<path d="M256 246 C308 250 348 264 356 288 L298 294 C298 282 294 272 282 262 Z" fill="#ffffff"/>
+<path d="M294 285 L360 280 L362 294 L296 300 Z" fill="#ffffff"/>
+
+<!-- BRAZO IZQUIERDO (por encima): brazo fino, antebrazo enorme -->
+<path d="M64 292 C58 316 56 340 58 362 L92 364 C92 340 94 316 98 292 Z" fill="#647d82"/>
+<path d="M50 350 L20 344 L38 358 L20 372 L50 376 Z" fill="#647d82"/>
+<path d="M48 366 C36 332 84 314 132 306 C182 298 224 312 258 322 L262 346 C234 352 206 368 172 382 C128 398 60 402 48 364 Z" fill="#86a0a4"/>
+<path d="M48 364 C60 402 128 398 172 382 C206 368 234 352 262 346 L260 336 C232 344 204 358 170 370 C128 384 70 386 48 364 Z" fill="#647d82" stroke="none"/>
+<path d="M48 366 C36 332 84 314 132 306 C182 298 224 312 258 322 L262 346 C234 352 206 368 172 382 C128 398 60 402 48 364 Z" fill="none"/>
+<path d="M86 338 C118 322 170 320 214 330" fill="none" stroke="#647d82" stroke-width="3.5"/>
+<path d="M196 340 C212 342 228 340 244 334" fill="none" stroke="#647d82" stroke-width="3"/>
+<path d="M64 354 C70 346 80 341 90 339" fill="none" stroke-width="3"/>
+<polygon points="129.6,336.2 134.6,344.7 144.4,343.4 137.8,350.8 142.1,359.7 133.0,355.8 125.9,362.6 126.8,352.8 118.1,348.1 127.8,345.9" fill="#1f5c39" stroke-width="2.5"/>
+<!-- manga izquierda -->
+<path d="M152 246 C100 250 60 264 52 288 L110 294 C110 282 114 272 126 262 Z" fill="#ffffff"/>
+<path d="M152 246 C100 250 60 264 52 288 L70 290 C76 272 102 258 140 252 Z" fill="#d3dfd6" stroke="none"/>
+<path d="M152 246 C100 250 60 264 52 288 L110 294 C110 282 114 272 126 262" fill="none"/>
+<path d="M48 280 L114 285 L112 300 L46 294 Z" fill="#ffffff"/>
+<!-- puno -->
+<g transform="translate(-42 -18) scale(1.16)">
+<path d="M256 284 C262 272 296 270 306 284 C314 296 310 314 298 322 C284 330 266 324 262 316 Z" fill="#86a0a4"/>
+<path d="M274 288 L306 290 M274 299 L309 301 M273 310 L304 312" fill="none" stroke-width="3"/>
+<path d="M256 284 C260 296 262 306 262 316" fill="none" stroke-width="3"/>
+<path d="M262 282 C266 268 290 266 296 276 C290 280 280 282 272 288" fill="#86a0a4" stroke-width="3.6"/>
+</g>
+
+<!-- CABEZA -->
+<g transform="translate(-20.4 6) scale(1.1)" stroke-width="4.6">
+<!-- aletas laterales -->
+<path d="M126 140 L90 126 L104 148 L84 158 L106 166 L92 184 L126 176 Z" fill="#647d82"/>
+<path d="M286 130 L316 120 L306 140 L322 150 L304 156 L312 172 L288 166 Z" fill="#647d82"/>
+<!-- craneo ancho y chato de bagre -->
+<path d="M126 128 C124 100 160 86 204 86 C246 86 280 98 284 124 C298 138 300 160 288 176 C274 198 238 206 204 206 C166 206 132 198 120 172 C112 154 116 138 126 128 Z" fill="#86a0a4"/>
+<path d="M126 128 C124 108 142 96 164 90 C144 110 138 150 150 198 C136 192 126 184 120 172 C112 154 116 138 126 128 Z" fill="#647d82" stroke="none"/>
+<!-- mandibula clara -->
+<path d="M140 172 C176 181 230 180 264 170 C282 172 282 190 266 196 C240 206 168 206 142 196 C130 190 132 176 138 170 Z" fill="#efe6d0" stroke="none"/>
+<path d="M126 128 C124 100 160 86 204 86 C246 86 280 98 284 124 C298 138 300 160 288 176 C274 198 238 206 204 206 C166 206 132 198 120 172 C112 154 116 138 126 128 Z" fill="none"/>
+<path d="M132 144 C126 158 130 176 140 186" fill="none" stroke-width="3"/>
+<!-- boca ancha, media sonrisa de costado -->
+<path d="M134 165 C135 169 138 172 144 173 C176 181 230 180 262 170 C274 166 282 158 284 148" fill="none" stroke-width="5"/>
+<path d="M276 143 Q285 141 291 148" fill="none" stroke-width="3.2"/>
+<path d="M180 192 C198 197 222 197 238 192" fill="none" stroke="#647d82" stroke-width="3"/>
+<!-- bigotes de bagre -->
+<path d="M158 168 C128 170 100 184 92 216 C90 226 96 232 102 228" fill="none" stroke="#10231a" stroke-width="10"/>
+<path d="M158 168 C128 170 100 184 92 216 C90 226 96 232 102 228" fill="none" stroke="#647d82" stroke-width="4.5"/>
+<path d="M250 167 C282 176 322 176 330 210 C332 220 326 226 320 222" fill="none" stroke="#10231a" stroke-width="10"/>
+<path d="M250 167 C282 176 322 176 330 210 C332 220 326 226 320 222" fill="none" stroke="#647d82" stroke-width="4.5"/>
+<g fill="#10231a" stroke="none"><circle cx="172" cy="160" r="2"/><circle cx="184" cy="165" r="2"/><circle cx="180" cy="154" r="2"/><circle cx="236" cy="163" r="2"/><circle cx="248" cy="158" r="2"/><circle cx="240" cy="153" r="2"/></g>
+<g fill="#10231a" stroke="none"><ellipse cx="200" cy="150" rx="4" ry="2.4" transform="rotate(-20 200 150)"/><ellipse cx="222" cy="148" rx="4" ry="2.4" transform="rotate(20 222 148)"/></g>
+<!-- ojos entrecerrados -->
+<path d="M150 127 L180 133 C180 143 172 148 164 147 C156 146 150 138 150 127 Z" fill="#ffffff" stroke-width="3.5"/>
+<path d="M232 129 L262 121 C263 132 257 141 248 142 C240 143 233 138 232 129 Z" fill="#ffffff" stroke-width="3.5"/>
+<circle cx="168" cy="137" r="5.5" fill="#10231a" stroke="none"/><circle cx="249" cy="132" r="5.5" fill="#10231a" stroke="none"/>
+<circle cx="170" cy="135" r="1.6" fill="#ffffff" stroke="none"/><circle cx="251" cy="130" r="1.6" fill="#ffffff" stroke="none"/>
+<path d="M142 112 L184 122 L183 131 L146 123 Z" fill="#10231a" stroke="none"/>
+<path d="M163 108 L158 130" fill="none" stroke="#86a0a4" stroke-width="3.5"/>
+<path d="M154 152 C160 155 170 155 176 152 M238 148 C244 150 254 149 260 145" fill="none" stroke="#647d82" stroke-width="2.8"/>
+<path d="M228 118 C240 104 256 102 270 108 L268 116 C256 112 244 114 232 126 Z" fill="#10231a" stroke="none"/>
+<!-- gorro -->
+<path d="M148 64 C120 54 120 20 154 24 C160 2 204 0 212 18 C238 6 276 26 254 60 Z" fill="#ffffff"/>
+<path d="M148 64 C120 54 120 20 154 24 C150 40 158 54 172 62 Z" fill="#d3dfd6" stroke="none"/>
+<path d="M176 60 L170 34 M204 58 L204 28 M230 56 L238 34" fill="none" stroke="#d3dfd6" stroke-width="4"/>
+<path d="M148 64 C120 54 120 20 154 24 C160 2 204 0 212 18 C238 6 276 26 254 60 Z" fill="none"/>
+<path d="M146 62 L256 56 L258 92 C222 100 182 102 148 98 Z" fill="#ffffff"/>
+<path d="M146 62 L166 61 L168 100 L148 98 Z" fill="#d3dfd6" stroke="none"/>
+<path d="M146 62 L256 56 L258 92 C222 100 182 102 148 98 Z" fill="none"/>
+<path d="M148 86 C182 90 222 88 258 80" fill="none" stroke="#2e7d4f" stroke-width="4"/>
+</g>
+
+<!-- CINTA -->
+<path d="M52 418 L14 418 L28 440 L14 462 L60 462 Z" fill="#1f5c39"/>
+<path d="M348 418 L386 418 L372 440 L386 462 L340 462 Z" fill="#1f5c39"/>
+<path d="M52 450 L60 462 L60 450 Z M348 450 L340 462 L340 450 Z" fill="#10231a"/>
+<rect x="36" y="404" width="328" height="48" rx="3" fill="#f4ecd8"/>
+<path d="M90.0 413.0 L68.0 413.0 L68.0 428.0 L90.0 428.0 L90.0 443.0 L68.0 443.0 M102.0 413.0 L102.0 443.0 L124.0 443.0 L124.0 413.0 M158.0 413.0 L136.0 413.0 L136.0 428.0 L158.0 428.0 L158.0 443.0 L136.0 443.0 M170.0 413.0 L170.0 443.0 M192.0 413.0 L192.0 443.0 M170.0 428.0 L192.0 428.0 M204.0 413.0 L204.0 443.0 M228.0 443.0 L228.0 413.0 L250.0 413.0 M228.0 428.0 L244.5 428.0 M262.0 413.0 L262.0 443.0 M276.0 413.0 L298.0 413.0 L276.0 443.0 L298.0 443.0 M310.0 413.0 L332.0 413.0 L310.0 443.0 L332.0 443.0" fill="none" stroke="#1f5c39" stroke-width="8" stroke-linecap="butt" stroke-linejoin="miter"/>
+</g>
+</svg>

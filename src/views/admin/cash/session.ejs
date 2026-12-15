@@ -1,0 +1,37 @@
+<% const s = summary.session; %>
+<%- include('../partials/header', { title: `Caja #${s.number}`, back: { href: '/caja/registro', label: 'Registro de cajas' } }) %>
+<%- include('_tabs') %>
+
+<section class="card-section">
+  <header class="card-section-head">
+    <h2>Caja #<%= s.number %> <% if (s.isOpen) { %><span class="status-pill status-confirmado">Abierta</span><% } else { %><span class="status-pill status-entregado">Cerrada</span><% } %></h2>
+    <%- include('_deleteSession', { s, count: summary.count }) %>
+  </header>
+  <div class="meta-grid">
+    <div class="meta">
+      <span class="meta-label">Apertura</span>
+      <strong><%= formatDateTime(s.openedAt) %></strong>
+      <% if (s.openedBy) { %><span><%= s.openedBy %></span><% } %>
+      <% if (s.openNote) { %><span class="muted small">📝 <%= s.openNote %></span><% } %>
+    </div>
+    <div class="meta">
+      <span class="meta-label">Cierre</span>
+      <strong><%= s.isOpen ? '—' : formatDateTime(s.closedAt) %></strong>
+      <% if (s.closedBy) { %><span><%= s.closedBy %></span><% } %>
+      <% if (s.closeNote) { %><span class="muted small">📝 <%= s.closeNote %></span><% } %>
+    </div>
+    <div class="meta">
+      <span class="meta-label">Pedidos entregados</span>
+      <strong><%= summary.count %></strong>
+    </div>
+  </div>
+  <%- include('_arqueo', { summary }) %>
+  <% if (!s.isOpen) { %><p class="muted small">Los montos son los que figuraban al momento del cierre.</p><% } %>
+</section>
+
+<section class="card-section">
+  <header class="card-section-head"><h2>Pedidos incluidos</h2></header>
+  <%- include('_orders', { orders: summary.orders, canSettle: s.isOpen, back: `/caja/registro/${s.id}` }) %>
+</section>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,34 @@
+<%#
+  Editor de pedidos (panel y cliente): buscador de productos/promos del menú, salsas y cubiertos con desplegables,
+  X para quitar cada línea y total en vivo. Lo maneja /js/order-editor.js; el servidor recalcula todo al guardar.
+  Recibe: catalog ({ items, sauces, cutlery }), lines (líneas iniciales), fee (costo de envío), error (opcional).
+%>
+<% const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c'); %>
+<div class="order-editor" data-order-editor data-fee="<%= fee %>" data-delivery="<%= config.deliveryMethods.DELIVERY %>">
+  <script type="application/json" data-editor-catalog><%- json(catalog) %></script>
+  <script type="application/json" data-editor-initial><%- json(lines) %></script>
+  <input type="hidden" name="items" value="" data-editor-items>
+
+  <div class="editor-search">
+    <label class="editor-search-box">
+      <span class="editor-search-icon" aria-hidden="true">🔎</span>
+      <input type="search" placeholder="Buscá un producto o promo: philadelphia, combo, wok…" autocomplete="off"
+             aria-label="Buscar producto o promo" data-editor-search>
+    </label>
+    <ul class="editor-results" role="listbox" data-editor-results hidden></ul>
+  </div>
+
+  <div class="editor-config" data-editor-config hidden></div>
+
+  <% if (typeof error !== 'undefined' && error) { %><p class="error editor-error"><%= error %></p><% } %>
+
+  <ul class="editor-lines" data-editor-lines></ul>
+  <p class="editor-empty" data-editor-empty>Todavía no hay productos. Buscalos arriba y agregalos.</p>
+
+  <div class="editor-totals">
+    <div class="row"><span>Subtotal</span><span data-editor-subtotal>$ 0</span></div>
+    <div class="row" data-editor-fee-row hidden><span>Envío</span><span data-editor-fee><%= formatPrice(fee) %></span></div>
+    <div class="row total"><span>Total</span><span data-editor-total>$ 0</span></div>
+  </div>
+</div>
+<script src="/js/order-editor.js?v=<%= assetV %>"></script>

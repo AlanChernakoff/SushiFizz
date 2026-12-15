@@ -1,0 +1,26 @@
+<%# Popup "Propina": nombre del repartidor y monto (de 0 hasta el vuelto, nunca más ni negativo). Lo abre admin.js. %>
+<dialog class="modal confirm-modal tip-modal" id="tip-modal" aria-labelledby="tip-title">
+  <form method="post" class="modal-body" data-tip-form novalidate>
+    <input type="hidden" name="mode" value="propina">
+    <input type="hidden" name="back">
+    <div class="delete-icon tip-icon" aria-hidden="true">🛵</div>
+    <h2 id="tip-title">Propina · pedido #<span data-tip-number></span></h2>
+    <p class="tip-question">El vuelto es: <strong data-tip-change></strong></p>
+    <label class="tip-field"><span>Nombre del repartidor <span class="req">*</span></span>
+      <input type="text" name="courier" maxlength="40" required list="courier-names" placeholder="Ej.: Juan" autocomplete="off" data-tip-courier>
+    </label>
+    <label class="tip-field"><span>Monto de propina <span class="req">*</span> <small class="muted">de $ 0 hasta <span data-tip-max></span></small></span>
+      <input type="number" name="tip" inputmode="decimal" min="0" step="any" required placeholder="$ 0" autocomplete="off" data-tip-amount>
+    </label>
+    <div class="chips tip-chips" data-tip-chips></div>
+    <p class="tip-error" data-tip-error hidden></p>
+    <datalist id="courier-names" data-courier-list><% (typeof courierNames !== 'undefined' ? courierNames : []).forEach((n) => { %><option value="<%= n %>"><% }) %></datalist>
+    <input type="hidden" name="rest" value="transferencia">
+    <p class="tip-rest-line" data-tip-rest-box>💳 El resto del vuelto (<strong data-tip-rest></strong>) se le transfiere al cliente.</p>
+    <p class="delete-impact is-cash" data-tip-summary></p>
+    <div class="modal-actions">
+      <button type="button" class="btn" data-tip-cancel>Cancelar</button>
+      <button type="submit" class="btn btn-tip-solid" data-tip-ok>Confirmar propina</button>
+    </div>
+  </form>
+</dialog>

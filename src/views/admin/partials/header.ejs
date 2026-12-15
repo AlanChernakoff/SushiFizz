@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof title !== 'undefined' ? title + ' · ' : '' %>Admin · <%= storeName %></title>
+  <link rel="icon" type="image/svg+xml" href="/img/logo.svg">
+  <link rel="stylesheet" href="/css/styles.css?v=<%= assetV %>">
+  <link rel="stylesheet" href="/css/admin.css?v=<%= assetV %>">
+</head>
+<body class="admin">
+<header class="topbar admin-topbar">
+  <a href="/" class="brand"><img class="brand-logo" src="/img/logo.svg" alt=""><span><%= storeName %><small>Administración</small></span></a>
+  <nav class="admin-nav" aria-label="Secciones">
+    <a href="/" class="<%= currentPath === '/' ? 'active' : '' %>"><span aria-hidden="true">📋</span> Pedidos</a>
+    <a href="/caja" class="<%= currentPath.startsWith('/caja') ? 'active' : '' %>"><span aria-hidden="true">💰</span> Caja</a>
+    <a href="/propinas" class="<%= currentPath.startsWith('/propinas') ? 'active' : '' %>"><span aria-hidden="true">🛵</span> Propinas</a>
+    <a href="/actividad" class="<%= currentPath.startsWith('/actividad') ? 'active' : '' %>"><span aria-hidden="true">🕘</span> Actividad</a>
+  </nav>
+</header>
+<main class="container">
+<% if (typeof back !== 'undefined' && back) { %>
+  <a class="back-btn" href="<%= back.href %>" data-back>← Volver<span class="back-to"> a <%= back.label %></span></a>
+<% } %>

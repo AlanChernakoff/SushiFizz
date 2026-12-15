@@ -1,0 +1,45 @@
+<%- include('../partials/header', { title: 'Movimientos de caja' }) %>
+<%- include('_tabs') %>
+<% const P = config.paymentMethods; %>
+
+<form accept-charset="UTF-8" method="post" action="/caja/movimientos-de-caja" class="card-section" data-entry-form>
+  <header class="card-section-head">
+    <h2>Nuevo movimiento</h2>
+    <%- include('_noSession') %>
+  </header>
+  <fieldset class="field-grid" <%= session ? '' : 'disabled' %>>
+    <div class="field">
+      <span class="field-label">Tipo <span class="req">*</span></span>
+      <div class="segmented">
+        <label><input type="radio" name="kind" value="ingreso" required checked><span>⬇️ Ingreso <small>suma</small></span></label>
+        <label><input type="radio" name="kind" value="egreso"><span>⬆️ Egreso <small>resta</small></span></label>
+      </div>
+    </div>
+    <div class="field">
+      <span class="field-label">Método <span class="req">*</span></span>
+      <div class="segmented">
+        <label><input type="radio" name="method" value="<%= P.CASH %>" required checked><span>💵 Efectivo</span></label>
+        <label><input type="radio" name="method" value="<%= P.TRANSFER %>"><span>💳 Transferencia</span></label>
+      </div>
+    </div>
+    <label class="field">
+      <span class="field-label">Monto <span class="req">*</span></span>
+      <input type="text" inputmode="decimal" name="amount" required placeholder="$ 0" autocomplete="off" data-label="Monto">
+    </label>
+    <label class="field field-wide">
+      <span class="field-label">Motivo <span class="req">*</span></span>
+      <input type="text" name="description" maxlength="120" required placeholder="Ej.: cambio traído del banco, retiro del dueño" data-label="Motivo">
+    </label>
+    <label class="field">
+      <span class="field-label">Responsable</span>
+      <input type="text" name="createdBy" maxlength="60" placeholder="Opcional">
+    </label>
+  </fieldset>
+  <footer class="card-section-foot">
+    <span class="muted small">Un ingreso suma y un egreso resta en el arqueo, en el método elegido.</span>
+    <button class="btn btn-primary btn-lg" type="submit" <%= session ? '' : 'disabled' %>>Registrar movimiento</button>
+  </footer>
+</form>
+
+<%- include('_entries', { basePath: '/caja/movimientos-de-caja', kindLabel: 'Movimientos registrados' }) %>
+<%- include('../partials/footer') %>

@@ -1,0 +1,45 @@
+<%- include('../partials/header', { title: 'Gastos' }) %>
+<%- include('_tabs') %>
+<% const P = config.paymentMethods; %>
+
+<form accept-charset="UTF-8" method="post" action="/caja/gastos" class="card-section" data-entry-form>
+  <header class="card-section-head">
+    <h2>Nuevo gasto</h2>
+    <%- include('_noSession') %>
+  </header>
+  <fieldset class="field-grid" <%= session ? '' : 'disabled' %>>
+    <label class="field field-wide">
+      <span class="field-label">¿En qué se gastó? <span class="req">*</span></span>
+      <input type="text" name="description" maxlength="120" required placeholder="Ej.: salmón, nafta del delivery, bolsas" data-label="Descripción">
+    </label>
+    <label class="field">
+      <span class="field-label">Monto <span class="req">*</span></span>
+      <input type="text" inputmode="decimal" name="amount" required placeholder="$ 0" autocomplete="off" data-label="Monto">
+    </label>
+    <div class="field">
+      <span class="field-label">Pagado con <span class="req">*</span></span>
+      <div class="segmented">
+        <label><input type="radio" name="method" value="<%= P.CASH %>" required checked><span>💵 Efectivo</span></label>
+        <label><input type="radio" name="method" value="<%= P.TRANSFER %>"><span>💳 Transferencia</span></label>
+      </div>
+    </div>
+    <label class="field">
+      <span class="field-label">Categoría</span>
+      <select name="category">
+        <option value="">Sin categoría</option>
+        <% ['Insumos', 'Delivery', 'Servicios', 'Sueldos', 'Limpieza', 'Otros'].forEach((c) => { %><option><%= c %></option><% }) %>
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">Responsable</span>
+      <input type="text" name="createdBy" maxlength="60" placeholder="Opcional">
+    </label>
+  </fieldset>
+  <footer class="card-section-foot">
+    <span class="muted small">Se descuenta del arqueo en el método elegido.</span>
+    <button class="btn btn-primary btn-lg" type="submit" <%= session ? '' : 'disabled' %>>Registrar gasto</button>
+  </footer>
+</form>
+
+<%- include('_entries', { basePath: '/caja/gastos', kindLabel: 'Gastos registrados' }) %>
+<%- include('../partials/footer') %>

@@ -1,0 +1,126 @@
+<%- include('../partials/header', { title: 'Caja' }) %>
+<%- include('_tabs') %>
+<% const today = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()); %>
+
+<% if (!session) { %>
+  <section class="status-banner is-closed">
+    <div class="status-banner-icon">🔒</div>
+    <div>
+      <h2>La caja está cerrada</h2>
+      <% if (last) { %>
+        <p>Último cierre: caja #<%= last.number %>, <%= formatDateTime(last.closedAt) %><%= last.closedBy ? ` · ${last.closedBy}` : '' %>.
+          Quedaron <strong><%= formatPrice(last.countedCash) %></strong> en efectivo y <strong><%= formatPrice(last.countedTransfer) %></strong> en transferencia.
+          <a href="/caja/registro/<%= last.id %>">Ver arqueo</a></p>
+      <% } else { %>
+        <p>Todavía no se abrió ninguna caja.</p>
+      <% } %>
+    </div>
+  </section>
+
+  <% if (uncounted.length) { %>
+    <% const first = uncounted[uncounted.length - 1]; %>
+    <div class="notice notice-warn">
+      ⚠️ Hay <strong><%= uncounted.length %> pedido<%= uncounted.length === 1 ? '' : 's' %> entregado<%= uncounted.length === 1 ? '' : 's' %></strong> que todavía no cuenta<%= uncounted.length === 1 ? '' : 'n' %> en ninguna caja
+      (el primero a las <%= formatDateTime(first.deliveredAt) %>). Para incluirlos, abrí la caja con una hora anterior a esa.
+    </div>
+  <% } %>
+
+  <form method="post" action="/caja/abrir" accept-charset="UTF-8" class="card-section" data-open-form>
+    <header class="card-section-head">
+      <h2>Abrir caja</h2>
+      <p>Contá lo que hay al empezar el turno. Van a sumar los pedidos <strong>entregados desde la hora de apertura</strong>.</p>
+    </header>
+    <div class="field-grid">
+      <label class="field">
+        <span class="field-label">Hora de apertura <span class="req">*</span></span>
+        <span class="time-row">
+          <input type="time" name="openTime" required data-label="Hora de apertura">
+          <button type="button" class="btn btn-sm" data-now>Ahora</button>
+        </span>
+        <small class="field-hint">Fecha: <strong><%= today %></strong> (la pone el sistema)</small>
+      </label>
+      <label class="field">
+        <span class="field-label">💵 Efectivo en caja <span class="req">*</span></span>
+        <input type="text" inputmode="decimal" name="openingCash" required placeholder="$ 0" autocomplete="off" data-label="Efectivo inicial">
+        <small class="field-hint"><%= last ? `Al último cierre había ${formatPrice(last.countedCash)}` : 'Lo que hay en la caja física' %></small>
+      </label>
+      <label class="field">
+        <span class="field-label">💳 Saldo de transferencias <span class="req">*</span></span>
+        <input type="text" inputmode="decimal" name="openingTransfer" required placeholder="$ 0" autocomplete="off" data-label="Transferencia inicial">
+        <small class="field-hint"><%= last ? `Al último cierre había ${formatPrice(last.countedTransfer)}` : 'Saldo de la cuenta (puede ser 0)' %></small>
+      </label>
+      <label class="field">
+        <span class="field-label">Responsable</span>
+        <input type="text" name="openedBy" maxlength="60" placeholder="Ej.: Ana · turno mañana">
+      </label>
+      <label class="field field-wide">
+        <span class="field-label">Nota</span>
+        <input type="text" name="note" maxlength="200" placeholder="Opcional">
+      </label>
+    </div>
+    <footer class="card-section-foot">
+      <span class="muted small"><span class="req">*</span> Obligatorio</span>
+      <button class="btn btn-primary btn-lg" type="submit">🔓 Abrir caja</button>
+    </footer>
+  </form>
+
+<% } else { %>
+  <section class="status-banner is-open">
+    <div class="status-banner-icon">🟢</div>
+    <div>
+      <h2>Caja #<%= session.number %> abierta</h2>
+      <p>Desde <strong><%= formatDateTime(session.openedAt) %></strong><%= session.openedBy ? ` · ${session.openedBy}` : '' %><%= session.openNote ? ` · ${session.openNote}` : '' %>
+        · <strong><%= summary.count %></strong> pedido<%= summary.count === 1 ? '' : 's' %> entregado<%= summary.count === 1 ? '' : 's' %> hasta ahora</p>
+    </div>
+    <div class="status-banner-actions">
+      <a class="btn btn-sm" href="/caja/gastos">＋ Gasto</a>
+      <a class="btn btn-sm" href="/caja/movimientos-de-caja">⇅ Movimiento</a>
+      <%- include('_deleteSession', { s: session, count: summary.count, compact: true }) %>
+    </div>
+  </section>
+
+  <form accept-charset="UTF-8" method="post" action="/caja/<%= session.id %>/cerrar" accept-charset="UTF-8" class="card-section" data-close-form>
+    <header class="card-section-head">
+      <h2>Cerrar caja</h2>
+      <p>Contá lo que hay y cargalo en <strong>Contado</strong>. Si da de más o de menos, igual se puede cerrar: la diferencia queda registrada.</p>
+    </header>
+    <%- include('_arqueo', { summary, closeForm: true }) %>
+    <div class="field-grid">
+      <label class="field">
+        <span class="field-label">Hora de cierre <span class="req">*</span></span>
+        <span class="time-row">
+          <input type="time" name="closeTime" required data-label="Hora de cierre">
+          <button type="button" class="btn btn-sm" data-now>Ahora</button>
+        </span>
+        <small class="field-hint">Fecha: <strong><%= today %></strong>. Si ponés una hora anterior, lo entregado después queda para la próxima caja.</small>
+      </label>
+      <label class="field">
+        <span class="field-label">Responsable</span>
+        <input type="text" name="closedBy" maxlength="60">
+      </label>
+      <label class="field field-wide">
+        <span class="field-label">Nota</span>
+        <input type="text" name="note" maxlength="200" placeholder="Ej.: faltante por vuelto mal dado">
+      </label>
+    </div>
+    <% if (pendingTips && pendingTips.total) { %>
+      <div class="notice tips-close-notice">
+        <strong>🛵 Propinas de este turno: <%= formatPrice(pendingTips.total) %></strong> — pagáselas antes de cerrar.
+        Al cerrar la caja, las propinas de todos los repartidores vuelven a $ 0 (quedan en el historial como pagadas).
+        <ul><% pendingTips.couriers.forEach((c) => { %><li>🛵 <%= c.name %>: <strong><%= formatPrice(c.total) %></strong> (<%= c.orders.length %> pedido<%= c.orders.length === 1 ? '' : 's' %>)</li><% }) %></ul>
+        <a href="/propinas">Ver detalle con direcciones</a>
+      </div>
+    <% } %>
+    <footer class="card-section-foot">
+      <span class="muted small"><span class="req">*</span> Obligatorio</span>
+      <button class="btn btn-danger-solid btn-lg" type="submit">🔒 Cerrar caja y guardar arqueo</button>
+    </footer>
+  </form>
+
+  <section class="card-section">
+    <header class="card-section-head"><h2>Pedidos de este turno</h2></header>
+    <%- include('_orders', { orders: summary.orders, canDelete: true, openSession: session, canSettle: true, back: '/caja' }) %>
+  </section>
+<% } %>
+
+<%- include('../partials/footer') %>

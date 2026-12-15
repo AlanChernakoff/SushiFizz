@@ -1,0 +1,7 @@
+<%# Muestra el pago de un pedido: un método o el reparto, y si se cobró de más (verde) o de menos (rojo). %>
+<% const PM = config.paymentMethods; %>
+<% const parts = [[PM.CASH, '💵', 'Efectivo'], [PM.TRANSFER, '💳', 'Transferencia']].filter(([m]) => order.paidWith(m) > 0); %>
+<% const d = order.paymentDiff; %>
+<% if (order.isSplitPayment || d !== 0) { %><span class="pay-split"><% parts.forEach(([m, icon, label], i) => { %><%= i ? ' + ' : '' %><%= icon %> <%= formatPrice(order.paidWith(m)) %> <%= label.toLowerCase() %><% }) %></span><% } else { %><%= order.paymentMethod === PM.TRANSFER ? '💳 Transferencia' : '💵 Efectivo' %><% } %>
+<% if (order.change > 0) { %> <span class="pay-diff pay-change" title="Pagó con <%= formatPrice(order.cashGiven) %>">vuelto <%= formatPrice(order.change) %></span><% } %>
+<% if (d !== 0) { %> <span class="pay-diff <%= d > 0 ? 'pay-over' : 'pay-short' %>"><%= d > 0 ? '+' : '−' %><%= formatPrice(Math.abs(d)) %> <%= d > 0 ? 'sobrante' : 'restante' %></span><% } %>

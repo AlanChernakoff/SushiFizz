@@ -1,0 +1,15 @@
+<%# Pedidos hechos desde este navegador, cada uno con su estado. Recibe: list (de res.locals.myOrders), currentId (opcional). %>
+<ul class="my-orders">
+  <% list.forEach((o) => { const here = typeof currentId !== 'undefined' && currentId === o.id; %>
+    <li>
+      <a class="my-order <%= here ? 'is-current' : '' %>" href="/pedidos/<%= o.id %>" <%= here ? 'aria-current="page"' : '' %>>
+        <span class="my-order-main">
+          <strong>Pedido #<%= o.number %></strong>
+          <small><%= o.deliveryMethod === config.deliveryMethods.DELIVERY ? '🛵 Delivery' : '🏪 Retiro' %> · <%= o.wantedFor ? `🗓 ${whenLabel(o.wantedFor)}` : 'Lo antes posible' %> · <%= formatPrice(o.total) %></small>
+        </span>
+        <span class="status-pill status-<%= o.statusKey %>"><%= o.statusLabel %></span>
+        <span class="my-order-go" aria-hidden="true"><%= here ? '●' : '→' %></span>
+      </a>
+    </li>
+  <% }) %>
+</ul>

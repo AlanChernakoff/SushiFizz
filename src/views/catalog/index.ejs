@@ -1,0 +1,41 @@
+<%- include('../partials/header', { title: 'Menú' }) %>
+
+<section class="hero">
+  <div class="hero-inner">
+    <span class="hero-kicker">Sushi · Take away &amp; delivery</span>
+    <h1><%= storeName %></h1>
+    <p>Rolls frescos, hechos al momento. Elegí, armá tu pedido y retiralo o recibilo en casa.</p>
+    <a href="#menu" class="btn btn-light">Ver el menú</a>
+  </div>
+  <img class="hero-art" src="/img/logo.svg" alt="" aria-hidden="true">
+</section>
+
+<% if (promotions.length && !currentCategory && !currentTag) { %>
+<section>
+  <h2>Promociones</h2>
+  <div class="grid">
+    <% promotions.forEach((item) => { %><%- include('../partials/itemCard', { item, tags }) %><% }) %>
+  </div>
+</section>
+<% } %>
+
+<section id="menu">
+  <h2>Menú</h2>
+  <nav class="chips">
+    <a href="/" class="chip <%= !currentCategory && !currentTag ? 'active' : '' %>">Todo</a>
+    <% categories.forEach((c) => { %>
+      <a href="/?categoria=<%= c.id %>" class="chip <%= currentCategory === c.id ? 'active' : '' %>"><%= c.name %></a>
+    <% }) %>
+  </nav>
+  <nav class="chips chips--small">
+    <% Object.entries(tags).forEach(([id, label]) => { %>
+      <a href="/?etiqueta=<%= id %><%= currentCategory ? '&categoria=' + currentCategory : '' %>" class="chip <%= currentTag === id ? 'active' : '' %>"><%= label %></a>
+    <% }) %>
+  </nav>
+  <div class="grid">
+    <% products.forEach((item) => { %><%- include('../partials/itemCard', { item, tags }) %><% }) %>
+  </div>
+  <% if (!products.length) { %><p class="muted">No hay productos con ese filtro.</p><% } %>
+</section>
+
+<%- include('../partials/footer') %>

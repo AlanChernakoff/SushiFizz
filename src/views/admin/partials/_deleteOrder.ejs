@@ -1,0 +1,22 @@
+<%# Botón para borrar un pedido. Abre el popup de confirmación (admin.js). Recibe: o, impact, action, compact, icon (tachito arriba a la derecha de la card) %>
+<% const isIcon = typeof icon !== 'undefined' && icon; const cls = isIcon ? 'btn-trash' : compact ? 'link link-danger' : 'btn btn-ghost-danger'; const label = isIcon ? '🗑' : '🗑 Borrar'; %>
+<% const pays = Object.entries(o.payments || {}).filter(([, n]) => n > 0).map(([m, n]) => `${m} ${formatPrice(n)}`).join(' + '); %>
+<% if (['enviado', 'entregado'].includes(o.status)) { %>
+  <button class="<%= cls %>" type="button" disabled aria-label="No se puede borrar"
+          title="No se puede borrar: el pedido ya está <%= o.statusLabel.toLowerCase() %>"><%= label %></button>
+<% } else if (impact && impact.blocked) { %>
+  <button class="<%= cls %>" type="button" disabled aria-label="No se puede borrar"
+          title="No se puede borrar: cuenta en la caja #<%= impact.blocked.number %>, que ya está cerrada"><%= label %></button>
+<% } else { %>
+  <form accept-charset="UTF-8" method="post" action="<%= action %>" class="inline" data-delete-order
+        data-number="<%= o.number %>"
+        data-summary="<%= o.customer.name %> · <%= o.statusLabel %> · total <%= formatPrice(o.total) %>"
+        data-impact="<%= impact && impact.session
+          ? `Se va a descontar ${formatPrice(o.paidTotal)} (${pays}) del arqueo de la caja #${impact.session.number}.`
+          : o.status === 'entregado' ? 'No está en una caja abierta: ningún arqueo cambia.' : 'Todavía no se entregó: no afecta la caja.' %>"
+        data-impact-kind="<%= impact && impact.session ? 'cash' : 'none' %>">
+    <input type="hidden" name="reason">
+    <input type="hidden" name="by">
+    <button class="<%= cls %>" type="submit" title="Borrar pedido #<%= o.number %> (no suma al arqueo)" aria-label="Borrar pedido #<%= o.number %>"><%= label %></button>
+  </form>
+<% } %>

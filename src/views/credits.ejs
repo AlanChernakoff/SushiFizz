@@ -1,0 +1,11 @@
+<%- include('partials/header', { title: 'Créditos de fotos', back: { href: '/', label: 'Volver al menú' } }) %>
+<section class="panel">
+  <h1>Créditos de fotos</h1>
+  <p class="muted">Fotos de Wikimedia Commons, usadas bajo sus licencias. Son imágenes ilustrativas.</p>
+  <ul class="credits small">
+    <% Object.entries(credits).forEach(([id, c]) => { %>
+      <li><strong><%= id %></strong>: <a href="<%= c.source %>" target="_blank" rel="noopener"><%= c.file %></a> · <%= c.author || 'Autor/a no indicado' %> · <%= c.license %></li>
+    <% }) %>
+  </ul>
+</section>
+<%- include('partials/footer') %>

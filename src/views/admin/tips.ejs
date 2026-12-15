@@ -1,0 +1,22 @@
+<%- include('partials/header', { title: 'Propinas' }) %>
+<div class="admin-head"><h1>🛵 Propinas</h1></div>
+<% if (typeof msg !== 'undefined' && msg) { %><div class="flash"><%= msg %></div><% } %>
+<% if (typeof error !== 'undefined' && error) { %><div class="notice notice-error"><%= error %></div><% } %>
+
+<section class="card-section tips-pending">
+  <header class="card-section-head">
+    <h2>Resumen del turno actual <%= pending.session ? `· caja #${pending.session.number}` : '' %></h2>
+    <p><% if (pending.session) { %>Abierta el <%= formatDateTime(pending.session.openedAt) %>. Es lo que hay que pagarle a cada repartidor.<% } else { %>No hay caja abierta.<% } %></p>
+  </header>
+  <div class="pending-total">
+    <span>Total de propinas del turno</span>
+    <strong data-pending-total="<%= pending.total %>"><%= formatPrice(pending.total) %></strong>
+  </div>
+  <% if (!pending.couriers.length) { %>
+    <p class="muted">No hay propinas cargadas en este turno.</p>
+  <% } else { %>
+    <%- include('partials/_tipCards', { couriers: pending.couriers }) %>
+  <% } %>
+  <p class="muted small">Se cargan con el botón <strong class="tip-word">«🛵 Propina»</strong> al lado del vuelto, en Pedidos, cuando el pedido está <strong>Enviado</strong> (antes de marcarlo entregado). Al cerrar la caja, todas las propinas y repartidores del turno se borran de acá y quedan guardados en el detalle de esa caja (<a href="/caja/registro">Caja → Registro</a>).</p>
+</section>
+<%- include('partials/footer', { courierNames: names }) %>

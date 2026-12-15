@@ -1,0 +1,95 @@
+<%- include('../partials/header', { title: item.name }) %>
+
+<a href="/" class="back-btn">← Volver al menú</a>
+<section class="panel">
+  <% if (item.imageUrl) { %><img class="detail-img" src="<%= item.imageUrl %>" alt="<%= item.name %>"><% } %>
+  <h1><%= item.name %></h1>
+  <p class="muted"><%= item.description %></p>
+  <% if (!item.hasVariants) { %><p class="price"><%= formatPrice(item.fromPrice) %></p><% } %>
+  <% if (item.scheduleLabel) { %><p class="small muted">🕑 Disponible <%= item.scheduleLabel %></p><% } %>
+
+  <%
+    const isPromo = item.type === 'promotion';
+    const piecesByVariant = item.variants.some((v) => v.pieces);
+    const qtyLabel = isPromo ? '¿Cuántas promos querés?'
+      : piecesByVariant ? '¿Cuántas porciones querés?'
+      : item.pieces ? '¿Cuántas porciones querés?' : '¿Cuántas unidades querés?';
+    const unit = isPromo ? ['promo', 'promos'] : (piecesByVariant || item.pieces) ? ['porción', 'porciones'] : ['unidad', 'unidades'];
+    const stepper = (name, id, label, extra) => `
+      <div class="stepper-row">
+        <span>${label}${extra}</span>
+        <div class="stepper">
+          <button type="button" class="stepper-btn" data-step="-1" aria-label="Quitar ${label}">−</button>
+          <input type="number" name="${name}[${id}]" value="0" min="0" max="99" inputmode="numeric" data-extra aria-label="Cantidad de ${label}">
+          <button type="button" class="stepper-btn" data-step="1" aria-label="Agregar ${label}">+</button>
+        </div>
+      </div>`;
+  %>
+  <form accept-charset="UTF-8" method="post" action="/carrito/items" class="form item-form" data-item-form
+        data-pieces="<%= item.pieces || '' %>" data-extras="<%= item.extras !== false %>"
+        data-unit="<%= unit[0] %>" data-units="<%= unit[1] %>">
+    <input type="hidden" name="itemType" value="<%= item.type %>">
+    <input type="hidden" name="itemId" value="<%= item.id %>">
+
+    <% if (item.hasVariants) { %>
+    <fieldset>
+      <legend>Presentación</legend>
+      <div class="options">
+        <% item.variants.forEach((v, i) => { %>
+          <label class="option">
+            <input type="radio" name="variantId" value="<%= v.id %>" data-pieces="<%= v.pieces || '' %>" <%= i === 0 ? 'checked' : '' %>>
+            <%= v.name %> · <%= formatPrice(v.price) %>
+          </label>
+        <% }) %>
+      </div>
+    </fieldset>
+    <% } %>
+
+    <fieldset class="qty-block">
+      <legend><%= qtyLabel %></legend>
+      <div class="stepper-row">
+        <span class="qty-hint" data-qty-hint>
+          <% if (isPromo && item.pieces) { %>Cada promo trae <%= item.pieces %> piezas
+          <% } else if (piecesByVariant) { %>Cada porción es de la presentación elegida arriba
+          <% } else if (item.pieces) { %>Cada porción trae <%= item.pieces %> piezas
+          <% } else { %>Cantidad de <%= unit[1] %><% } %>
+        </span>
+        <div class="stepper">
+          <button type="button" class="stepper-btn" data-step="-1" aria-label="Quitar uno">−</button>
+          <input type="number" name="quantity" value="1" min="1" max="50" inputmode="numeric" data-qty aria-label="<%= qtyLabel %>">
+          <button type="button" class="stepper-btn" data-step="1" aria-label="Agregar uno">+</button>
+        </div>
+      </div>
+    </fieldset>
+
+    <% if (item.extras !== false) { %>
+    <fieldset>
+      <legend>Salsas</legend>
+      <p class="small muted extras-hint">Hasta <strong data-allow>2</strong> de cada tipo (2 cada 10 piezas)</p>
+      <% sauces.forEach((s) => { %>
+        <%- stepper('sauces', s.id, s.name, s.price ? ` <small class="muted">+${formatPrice(s.price)} c/u</small>` : '') %>
+      <% }) %>
+    </fieldset>
+
+    <fieldset>
+      <legend>Cubiertos</legend>
+      <p class="small muted extras-hint">Hasta <strong data-allow>2</strong> de cada tipo. Dejalos en 0 si no necesitás.</p>
+      <% cutlery.forEach((c) => { %>
+        <%- stepper('cutlery', c.id, c.name, c.price ? ` <small class="muted">+${formatPrice(c.price)} c/u</small>` : '') %>
+      <% }) %>
+    </fieldset>
+    <% } %>
+
+    <label>Aclaraciones (opcional)
+      <input type="text" name="notes" maxlength="200" placeholder="Ej: sin sésamo">
+    </label>
+
+    <% if (item.isSellable) { %>
+      <button class="btn btn-primary" type="submit">Agregar al carrito</button>
+    <% } else { %>
+      <p class="badge-muted">No disponible en este momento</p>
+    <% } %>
+  </form>
+</section>
+
+<%- include('../partials/footer') %>

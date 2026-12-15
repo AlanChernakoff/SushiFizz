@@ -1,0 +1,34 @@
+<%# Vuelto de un pedido en el arqueo: cuánto es, qué se hizo y (caja abierta) botones para decidirlo.
+    Recibe: o, settle (se puede cambiar), backTo. %>
+<% if (!(o.change > 0)) { %>
+  <span class="muted small">—</span>
+<% } else { %>
+  <% const h = o.changeHandling; const rest = o.change - o.changeTip; %>
+  <div class="vuelto">
+    <strong class="vuelto-amount">🪙 <%= formatPrice(o.change) %></strong>
+    <% if (o.changeIsTransferred) { %>
+      <% if (o.changeTip) { %><span class="vuelto-state is-tip">🛵 Propina <%= formatPrice(o.changeTip) %><%= h && h.courier ? ` · ${h.courier}` : '' %></span><% } %>
+      <% if (o.changeTransfer > 0) { %><span class="vuelto-state is-transfer">💳 Se transfiere al cliente <small><%= formatPrice(o.changeTransfer) %> quedan en efectivo</small></span><% } %>
+    <% } else if (!h) { %>
+      <span class="vuelto-state is-pending">Sin definir <small>(cuenta como devuelto en efectivo)</small></span>
+    <% } else if (h.mode === 'efectivo') { %>
+      <span class="vuelto-state">✓ Devuelto en efectivo <small>no suma ni resta</small></span>
+    <% } else if (h.mode === 'transferencia') { %>
+      <span class="vuelto-state is-transfer">💳 Transferido <small>+<%= formatPrice(o.changeTransfer) %> efectivo · −<%= formatPrice(o.changeTransfer) %> cuenta</small></span>
+    <% } else { %>
+      <span class="vuelto-state is-tip">🛵 Propina <%= formatPrice(o.changeTip) %><%= h.courier ? ` · ${h.courier}` : '' %>
+        <% if (rest > 0) { %><small><%= o.changeTransfer ? `${formatPrice(rest)} transferido (+${formatPrice(rest)} efectivo)` : `${formatPrice(rest)} devuelto en efectivo` %></small><% } %>
+      </span>
+    <% } %>
+    <% if (settle && !o.changeIsTransferred) { %>
+      <% const action = `/caja/pedidos/${o.id}/vuelto`; %>
+      <div class="vuelto-actions">
+        <form method="post" action="<%= action %>" class="inline"><input type="hidden" name="back" value="<%= backTo %>"><input type="hidden" name="mode" value="efectivo">
+          <button class="btn btn-xs <%= h && h.mode === 'efectivo' ? 'is-active' : '' %>" type="submit" title="Se le devolvió en efectivo: no suma ni resta al arqueo">✖ Quitar vuelto</button></form>
+        <form method="post" action="<%= action %>" class="inline"><input type="hidden" name="back" value="<%= backTo %>"><input type="hidden" name="mode" value="transferencia">
+          <button class="btn btn-xs <%= h && h.mode === 'transferencia' ? 'is-active' : '' %>" type="submit" title="Se le transfirió: el efectivo queda en la caja">💳 Transferido</button></form>
+        <%- include('../partials/_tipButton', { o, back: backTo }) %>
+      </div>
+    <% } %>
+  </div>
+<% } %>

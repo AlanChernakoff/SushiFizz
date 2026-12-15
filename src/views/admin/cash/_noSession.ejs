@@ -1,0 +1,5 @@
+<% if (!session) { %>
+  <div class="notice notice-warn">🔒 La caja está cerrada. Para registrar algo, primero <a href="/caja">abrí la caja</a>: así queda dentro de un arqueo.</div>
+<% } else { %>
+  <p class="muted small">Se registra en la <strong>caja #<%= session.number %></strong> (abierta desde <%= formatDateTime(session.openedAt) %>) y se aplica a su arqueo.</p>
+<% } %>

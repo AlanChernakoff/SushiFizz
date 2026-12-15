@@ -1,0 +1,33 @@
+<%- include('partials/header', { title: 'Actividad' }) %>
+<% const q = (extra) => new URLSearchParams(Object.entries({ dia: filters.day, area: filters.area, q: filters.q, ...extra }).filter(([, v]) => v)).toString(); %>
+
+<div class="admin-head">
+  <h1>Registro de actividad</h1>
+</div>
+<p class="muted">Todo lo que pasa con pedidos y caja queda anotado con fecha y hora. No se puede editar ni borrar.</p>
+
+<section class="card-section">
+  <form accept-charset="UTF-8" method="get" action="/actividad" class="entries-filters">
+    <div class="chips chips--small">
+      <a class="chip <%= !filters.day ? 'active' : '' %>" href="/actividad?<%= q({ dia: '' }) %>">Todos los días</a>
+      <a class="chip <%= filters.day === presets.today ? 'active' : '' %>" href="/actividad?<%= q({ dia: presets.today }) %>">Hoy</a>
+      <a class="chip <%= filters.day === presets.yesterday ? 'active' : '' %>" href="/actividad?<%= q({ dia: presets.yesterday }) %>">Ayer</a>
+    </div>
+    <div class="chips chips--small">
+      <% [['', 'Todo'], ['pedidos', '📋 Pedidos'], ['caja', '💰 Caja']].forEach(([value, label]) => { %>
+        <a class="chip <%= filters.area === value ? 'active' : '' %>" href="/actividad?<%= q({ area: value }) %>"><%= label %></a>
+      <% }) %>
+    </div>
+    <label class="inline-field">Día <input type="date" name="dia" value="<%= filters.day %>" max="<%= presets.today %>" data-submit-on-change></label>
+    <label class="inline-field">Buscar <input type="search" name="q" value="<%= filters.q %>" placeholder="N° de pedido, cliente, motivo…"></label>
+    <% if (filters.area) { %><input type="hidden" name="area" value="<%= filters.area %>"><% } %>
+  </form>
+
+  <% if (!events.length) { %>
+    <p class="empty-state">No hay actividad<%= filters.day || filters.area || filters.q ? ' con estos filtros' : ' todavía' %>.</p>
+  <% } else { %>
+    <%- include('partials/_activityList', { events, ACTIONS }) %>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

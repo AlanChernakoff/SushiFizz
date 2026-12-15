@@ -1,0 +1,7 @@
+<%- include('partials/header', { title: 'Error', back: { href: '/', label: 'Pedidos' } }) %>
+<section class="panel">
+  <h1><%= status %></h1>
+  <p><%= message %></p>
+  <a class="btn" href="/">Volver a pedidos</a>
+</section>
+<%- include('partials/footer') %>

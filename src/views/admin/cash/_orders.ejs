@@ -1,0 +1,60 @@
+<%# Pedidos que cuentan en una caja. canDelete: caja abierta → se pueden borrar (se descuentan del arqueo) %>
+<% const del = typeof canDelete !== 'undefined' && canDelete; %>
+<%# canSettle: caja abierta → se puede decidir qué se hace con cada vuelto y cambiar el pago. back: a dónde volver. %>
+<% const settle = typeof canSettle !== 'undefined' && canSettle; %>
+<% const backTo = typeof back !== 'undefined' ? back : '/caja'; %>
+<% const PMo = config.paymentMethods; %>
+<% if (!orders.length) { %>
+  <p class="muted">Todavía no hay pedidos entregados en este turno.</p>
+<% } else { %>
+  <%# Barra de arriba: mueve la tabla de izquierda a derecha (admin.js la sincroniza). La tabla se mueve arriba/abajo adentro de su cuadro. %>
+  <div class="table-topbar" data-table-topbar hidden aria-hidden="true"><div></div></div>
+  <div class="table-wrap table-scroll" data-table-scroll>
+    <table class="data-table" data-resizable>
+      <thead><tr><th>Orden</th><th>Entregado</th><th>Cliente</th><th>Pago</th><th class="num">Total pedido</th><th class="num">Cobrado</th><th>Vuelto</th><% if (del) { %><th data-no-resize></th><% } %></tr></thead>
+      <tbody>
+        <% orders.forEach((o) => { %>
+          <tr id="fila-<%= o.id %>">
+            <td class="nowrap"><a href="/?filtro=entregados#pedido-<%= o.id %>">#<%= o.number %></a></td>
+            <td><%= formatDateTime(o.deliveredAt) %></td>
+            <td><%= o.customer.name %><% if (o.customer.phone) { %><a class="cell-phone" href="tel:<%= o.customer.phone %>">📞 <%= o.customer.phone %></a><% } else { %><span class="cell-phone muted">sin teléfono</span><% } %></td>
+            <td>
+              <%- include('../../partials/payment', { order: o }) %>
+              <% if (settle) { %><button type="button" class="btn btn-xs cell-pay-btn" data-dialog-open="pago-<%= o.id %>" title="Cambiar el tipo de pago">💱 Cambiar pago</button><% } %>
+            </td>
+            <td class="num nowrap"><%= formatPrice(o.total) %></td>
+            <td class="num nowrap"><strong><%= formatPrice(o.paidTotal) %></strong></td>
+            <td class="vuelto-cell" id="vuelto-<%= o.id %>"><%- include('_change', { o, settle, backTo }) %></td>
+            <% if (del) { %>
+              <td class="center"><%- include('../../admin/partials/_deleteOrder', { o, impact: { session: openSession }, action: `/caja/pedidos/${o.id}/eliminar`, compact: true }) %></td>
+            <% } %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted table-hint">Arrastrá el borde de un título para achicar o agrandar la columna (doble clic: vuelve al tamaño original).</p>
+  <% if (settle) { orders.forEach((o) => { %>
+    <dialog class="modal confirm-modal pay-modal" id="pago-<%= o.id %>">
+      <form accept-charset="UTF-8" method="post" action="/caja/pedidos/<%= o.id %>/pago" class="modal-body pay-form" data-pay-form data-total="<%= o.total %>">
+        <input type="hidden" name="back" value="<%= backTo %>">
+        <h2>Cambiar pago · pedido #<%= o.number %></h2>
+        <p class="small muted"><%= o.customer.name %> · total <strong><%= formatPrice(o.total) %></strong></p>
+        <div class="chips chips--small">
+          <button type="button" class="chip" data-pay-all="efectivo">💵 Todo efectivo</button>
+          <button type="button" class="chip" data-pay-all="transferencia">💳 Todo transferencia</button>
+        </div>
+        <p class="small muted">Efectivo + transferencia: escribí un monto y el otro se completa solo.</p>
+        <div class="pay-split-inputs">
+          <label>💵 Efectivo <input type="text" inputmode="decimal" name="efectivo" value="<%= o.paidWith(PMo.CASH) %>" autocomplete="off" data-pay-input></label>
+          <label>💳 Transferencia <input type="text" inputmode="decimal" name="transferencia" value="<%= o.paidWith(PMo.TRANSFER) %>" autocomplete="off" data-pay-input></label>
+        </div>
+        <p class="small" data-pay-check></p>
+        <div class="modal-actions">
+          <button type="button" class="btn" data-dialog-close>Cancelar</button>
+          <button class="btn btn-primary" type="submit">Guardar pago</button>
+        </div>
+      </form>
+    </dialog>
+  <% }); } %>
+<% } %>

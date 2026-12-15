@@ -1,0 +1,57 @@
+<%- include('../partials/header', { title: 'Carrito', back: { href: '/', label: 'Seguir comprando' } }) %>
+
+<h1>Tu pedido</h1>
+<% if (!pricing.lines.length) { %>
+  <% if (myOrders.length > 1) { %>
+    <p><strong>Ya hiciste <%= myOrders.length %> pedidos.</strong> Tocá uno para ver cómo va:</p>
+    <%- include('../partials/myOrders', { list: myOrders }) %>
+    <p class="my-orders-note">⏱ Esta lista se guarda <strong>en este celular o navegador por 4 horas</strong>. Después deja de aparecer acá, pero tus pedidos siguen en pie: entrá con el <strong>link de seguimiento</strong> de cada pedido para volver a verlos.</p>
+  <% } else if (tracking) { %>
+    <a class="track-banner" href="/pedidos/<%= tracking.id %>">
+      <span class="track-icon" aria-hidden="true">📍</span>
+      <span><strong>Ya hiciste tu pedido #<%= tracking.number %></strong><small>Tocá acá para ver el seguimiento y cómo va.</small></span>
+      <span class="track-go" aria-hidden="true">→</span>
+    </a>
+  <% } %>
+  <p class="muted">El carrito está vacío.</p>
+  <a class="btn" href="/">Ver menú</a>
+<% } else { %>
+  <ul class="lines">
+    <% pricing.lines.forEach((l) => { %>
+      <li class="line">
+        <div>
+          <strong><%= l.name %></strong>
+          <% if (l.totalPieces) { %><span class="muted small"> · <%= l.totalPieces %> piezas en total</span><% } %>
+          <p class="muted small">
+            Salsas: <%= l.sauceNames.length ? l.sauceNames.join(', ') : 'sin salsas' %> ·
+            Cubiertos: <%= l.cutleryName %>
+            <% if (l.notes) { %> · <%= l.notes %><% } %>
+          </p>
+        </div>
+        <form accept-charset="UTF-8" method="post" action="/carrito/items/<%= l.lineId %>/cantidad" class="inline qty-cell">
+          <label class="muted small" for="qty-<%= l.lineId %>"><%= l.itemType === 'promotion' ? 'Promos' : 'Cant.' %></label>
+          <input id="qty-<%= l.lineId %>" type="number" name="quantity" value="<%= l.quantity %>" min="0" max="50" data-autosubmit
+                 title="Cantidad de <%= l.itemType === 'promotion' ? 'promos' : 'porciones' %>. Si la bajás, las salsas y cubiertos se ajustan al nuevo máximo.">
+        </form>
+        <span><%= formatPrice(l.lineTotal) %></span>
+        <form accept-charset="UTF-8" method="post" action="/carrito/items/<%= l.lineId %>/eliminar" class="inline">
+          <button class="link" type="submit" aria-label="Eliminar">✕</button>
+        </form>
+      </li>
+    <% }) %>
+  </ul>
+  <%- include('../partials/summary', { pricing }) %>
+  <p class="muted small">El costo de envío se suma en el siguiente paso si elegís delivery.</p>
+
+  <section class="panel when-panel" id="para-cuando">
+    <h2>¿Para cuándo?</h2>
+    <form accept-charset="UTF-8" method="post" action="/carrito/horario" data-when-form>
+      <%- include('../partials/whenPicker', { slots, value: when, autosave: '/carrito/horario' }) %>
+      <noscript><button class="btn btn-sm" type="submit">Guardar</button></noscript>
+    </form>
+  </section>
+
+  <a class="btn btn-primary btn-lg" href="/checkout" data-cart-continue>Continuar</a>
+<% } %>
+
+<%- include('../partials/footer') %>

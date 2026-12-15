@@ -1,0 +1,270 @@
+<%- include('../partials/header', { title: 'Pedidos' }) %>
+<% const D = config.deliveryMethods, P = config.paymentMethods; %>
+<% const q = `?filtro=${filter}&canal=${channel}`; %>
+<% const dur = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; }; %>
+<% const hm = (d) => formatTime(d); %>
+
+<div class="admin-head">
+  <h1>Pedidos</h1>
+  <div class="new-order-actions">
+    <a class="btn btn-primary" href="/pedidos/nuevo?canal=mostrador&filtro=<%= filter %>">＋ Pedido mostrador</a>
+    <a class="btn btn-primary" href="/pedidos/nuevo?canal=delivery&filtro=<%= filter %>">＋ Pedido delivery</a>
+  </div>
+</div>
+<nav class="channel-tabs" aria-label="Canal">
+  <% channels.forEach((c) => { %>
+    <a class="channel-tab <%= channel === c.key ? 'active' : '' %>" href="/?filtro=<%= filter %>&canal=<%= c.key %>"><span aria-hidden="true"><%= c.icon %></span> <%= c.label %> <span class="chip-count"><%= channelCounts[c.key] %></span></a>
+  <% }) %>
+</nav>
+<nav class="chips admin-tabs">
+  <% tabs.forEach((t) => { %>
+    <a class="chip <%= filter === t.key ? 'active' : '' %>" href="/?filtro=<%= t.key %>&canal=<%= channel %>"><%= t.label %> <span class="chip-count"><%= counts[t.key] %></span></a>
+  <% }) %>
+</nav>
+
+<% if (filter === 'entregados') { %>
+  <% const isDay = (d) => period && period.day === d, isMonth = (m) => period && period.month === m; %>
+  <form accept-charset="UTF-8" method="get" action="/" class="panel date-filter">
+    <input type="hidden" name="filtro" value="entregados">
+    <input type="hidden" name="canal" value="<%= channel %>">
+    <div class="chips chips--small">
+      <a class="chip <%= !period ? 'active' : '' %>" href="/<%= q %>">Todos</a>
+      <a class="chip <%= isDay(presets.today) ? 'active' : '' %>" href="/<%= q %>&dia=<%= presets.today %>">Hoy</a>
+      <a class="chip <%= isDay(presets.yesterday) ? 'active' : '' %>" href="/<%= q %>&dia=<%= presets.yesterday %>">Ayer</a>
+      <a class="chip <%= isMonth(presets.month) ? 'active' : '' %>" href="/<%= q %>&mes=<%= presets.month %>">Este mes</a>
+    </div>
+    <label>Un día <input type="date" name="dia" value="<%= period && period.day || '' %>" max="<%= presets.today %>" data-submit-on-change></label>
+    <label>Un mes <input type="month" name="mes" value="<%= period && period.month || '' %>" max="<%= presets.month %>" data-submit-on-change></label>
+    <p class="date-filter-total">
+      <%= period ? `Entregados el ${period.day ? period.label : 'mes de ' + period.label}` : 'Todos los entregados' %>:
+      <strong><%= orders.length %> pedido<%= orders.length === 1 ? '' : 's' %> · <%= formatPrice(periodTotal) %></strong>
+    </p>
+  </form>
+<% } %>
+
+<% if (msg) { %><div class="flash"><%= msg %></div><% } %>
+<% if (error) { %><div class="notice notice-error"><%= error %></div><% } %>
+<div class="notice admin-news" data-news hidden><span>Hay pedidos nuevos o cambios. </span><a href="" class="btn btn-sm btn-primary">Actualizar</a></div>
+
+<% if (!orders.length) { %>
+  <% const channelLabel = channel === 'todos' ? '' : ` de ${channels.find((c) => c.key === channel).label.toLowerCase()}`; %>
+  <section class="panel empty">
+    <p class="muted">No hay pedidos en "<%= tabs.find((t) => t.key === filter).label %>"<%= channelLabel %>. Esta pantalla se actualiza sola.</p>
+  </section>
+<% } %>
+
+<div class="orders">
+<% orders.forEach((o) => { %>
+  <% const isDelivery = o.deliveryMethod === D.DELIVERY; %>
+  <% const isOpen = ['pendiente', 'reprogramado', 'confirmado'].includes(o.status); %>
+  <% const lc = o.lastChange; %>
+  <% const waiting = o.isWaitingSchedule; %>
+  <% const done = o.status === 'entregado'; %>
+  <article class="order status-<%= o.status %> <%= done ? 'is-done' : '' %> <%= o.hasUnseenChange ? 'is-modified' : '' %> <%= waiting ? 'is-waiting' : '' %>" id="pedido-<%= o.id %>"
+           <% if (o.hasUnseenChange) { %>data-modified-card="<%= o.id %>:<%= new Date(lc.at).getTime() %>" data-number="<%= o.number %>"<% } %>>
+    <header class="order-head">
+      <div>
+        <h2>#<%= o.number %> <span class="channel-badge"><%= isDelivery ? '🛵 Delivery' : '🏪 Mostrador' %></span></h2>
+        <% if (done) { %><span class="small done-at">✅ Entregado: <strong><%= formatDateTime(o.deliveredAt) %></strong></span>
+        <% } else { %><span class="muted small">Pedido: <%= formatDateTime(o.createdAt) %> · <%= o.source === 'local' ? 'cargado en el local' : 'web' %></span><% } %>
+      </div>
+      <div class="order-head-badges">
+        <% if (o.wantedFor && !done) { %><span class="when-pill" title="El cliente lo programó">🗓 <%= whenLabel(o.wantedFor) %></span><% } %>
+        <% if (o.isMarkedPaid && !done) { %><span class="paid-pill" title="El cliente ya lo abonó. Se suma a la caja al entregarlo.">✔ Pagado</span><% } %>
+        <% if (o.rescheduledAfterAccept && !done) { %><span class="resched-pill" title="Se reprogramó después de aceptado">🔁 Reprogramado</span><% } %>
+        <% if (o.hasUnseenChange) { %><span class="modified-pill">✏️ Modificado</span><% } %>
+        <span class="status-pill status-<%= o.statusKey %>"><%= o.statusLabel %></span>
+        <% if (!done) { %><%- include('../partials/_deleteOrder', { o, impact: impacts[o.id], action: `/pedidos/${o.id}/eliminar${q}`, compact: false, icon: true }) %><% } %>
+      </div>
+    </header>
+
+    <% if (o.hasUnseenChange) { %>
+      <div class="modified-banner" role="status">
+        <div>
+          <strong>✏️ El cliente modificó el pedido</strong> <span class="muted small">· <%= formatDateTime(lc.at) %></span>
+          <ul><% lc.changes.forEach((c) => { %><li><%= c %></li><% }) %></ul>
+          <% if (lc.oldTotal !== lc.newTotal) { %><p>Total: <s><%= formatPrice(lc.oldTotal) %></s> → <strong><%= formatPrice(lc.newTotal) %></strong></p><% } %>
+        </div>
+        <form accept-charset="UTF-8" method="post" action="/pedidos/<%= o.id %>/visto<%= q %>" class="inline">
+          <button class="btn btn-sm" type="submit">Entendido</button>
+        </form>
+      </div>
+    <% } else if (lc && !done) { %>
+      <p class="muted small modified-note">✏️ Modificado <%= lc.by === 'cliente' ? 'por el cliente' : 'en el local' %> · <%= formatDateTime(lc.at) %></p>
+    <% } %>
+
+    <% if (waiting) { %>
+      <div class="wait-banner" role="status">
+        <div class="wait-clock">
+          <span class="wait-label">Se habilita en</span>
+          <span class="wait-time" data-countdown="<%= new Date(o.acceptFrom).toISOString() %>" data-countdown-reload>--:--</span>
+        </div>
+        <div class="wait-info">
+          <strong>⏳ <%= o.status === 'reprogramado' ? 'Reprogramado' : 'Programado' %> para <%= whenLabel(o.wantedFor).replace(/^./, (c) => c.toLowerCase()) %></strong>
+          <span>Se puede aceptar desde las <strong><%= hm(o.acceptFrom) %></strong> (<%= config.schedule.unlockMinutes %> min antes). Hasta entonces el cliente lo puede modificar.</span>
+          <span class="muted small">Recibido hace <span data-countdown="<%= new Date(o.createdAt).toISOString() %>" data-countdown-mode="since">--:--</span></span>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (o.isWaitingReady) { %>
+      <div class="wait-banner ready-banner" role="status">
+        <div class="wait-clock">
+          <span class="wait-label">Se puede marcar listo en</span>
+          <span class="wait-time" data-countdown="<%= new Date(o.readyFrom).toISOString() %>" data-countdown-reload>--:--</span>
+        </div>
+        <div class="wait-info">
+          <strong>🔁 Reprogramado para <%= whenLabel(o.wantedFor).replace(/^./, (c) => c.toLowerCase()) %></strong>
+          <span>Se puede pasar a «Listo para entregar» desde las <strong><%= hm(o.readyFrom) %></strong> (<%= config.schedule.readyMinutes %> min antes).</span>
+        </div>
+      </div>
+    <% } %>
+
+    <div class="order-grid">
+      <% if (done) { %>
+      <div class="done-info">
+        <p><strong><%= o.customer.name || 'Sin nombre' %></strong><% if (o.customer.phone) { %> · <a href="tel:<%= o.customer.phone %>"><%= o.customer.phone %></a><% } %></p>
+        <p><%= isDelivery ? `📍 ${o.address || 'Sin dirección'}` : '🏪 Retiro en el local' %></p>
+        <p><%- include('../../partials/payment', { order: o }) %></p>
+        <% if (o.changeTip > 0) { %><p class="done-money done-tip"><span>🛵 Propina para <strong><%= o.changeHandling.courier || 'el repartidor' %></strong></span><strong><%= formatPrice(o.changeTip) %></strong></p><% } %>
+        <% if (o.changeTransfer > 0) { %><p class="done-money done-transfer"><span>💳 Vuelto a transferir</span><strong><%= formatPrice(o.changeTransfer) %></strong></p><% } %>
+      </div>
+      <% } else { %>
+      <div>
+        <p><strong><%= o.customer.name %></strong> · <a href="tel:<%= o.customer.phone %>"><%= o.customer.phone %></a></p>
+        <p><%= isDelivery ? `🛵 Delivery a ${o.address}` : '🏪 Retiro en el local' %></p>
+        <p class="<%= o.wantedFor ? 'when-line is-scheduled' : 'muted small' %>"><%= o.wantedFor ? `🗓 Programado para ${whenLabel(o.wantedFor).replace(/^./, (c) => c.toLowerCase())}` : '🍣 Para ahora (lo antes posible)' %></p>
+        <p><%- include('../../partials/payment', { order: o }) %></p>
+        <% if (o.cashGiven && o.paidWith(P.CASH) > 0) { %>
+          <p class="change-note"><%= o.change > 0 ? '🪙' : '✓' %> Paga con <strong><%= formatPrice(o.cashGiven) %></strong><%- o.change > 0 ? ` → vuelto <strong>${formatPrice(o.change)}</strong>${o.changeIsTransferred ? ' <small>(se transfiere)</small>' : ''}` : ' · justo, sin vuelto' %>
+            <%- include('../partials/_tipButton', { o, back: `/${q}` }) %></p>
+          <% if (o.changeTip) { %><p class="tip-note">🛵 Propina para el repartidor: <strong><%= formatPrice(o.changeTip) %></strong><%= o.changeHandling.courier ? ` (${o.changeHandling.courier})` : '' %> · se descuenta del arqueo</p><% } %>
+        <% } %>
+        <% if (o.rescheduledAt) { %><p class="resched">🔁 Reprogramado <%= o.rescheduledBy === 'cliente' ? 'por el cliente' : 'en el local' %><% if (o.rescheduledAfterAccept) { %> <strong class="resched-after">después de aceptado</strong><% } %> · <%= formatDateTime(o.rescheduledAt) %><br><span class="muted small">Antes: <s><%= whenLabel(o.previousWantedFor) %></s> → ahora: <strong><%= whenLabel(o.wantedFor) %></strong></span></p><% } %>
+        <% if (o.adminNote) { %><p class="muted small">Nota: <%= o.adminNote %></p><% } %>
+        <% if (o.notes) { %><p class="muted small">📝 <%= o.notes %></p><% } %>
+        <ul class="timeline small muted">
+          <% if (o.acceptedAt) { %><li>Aceptado <%= formatDateTime(o.acceptedAt) %><% if (o.wantedFor) { %> · <strong>pasó a Activos <%= dur(new Date(o.acceptedAt) - new Date(o.createdAt)) %> después de recibido</strong><% } %></li><% } %>
+          <% if (o.readyAt) { %><li>Listo <%= formatDateTime(o.readyAt) %></li><% } %>
+          <% if (o.sentAt) { %><li>Enviado <%= formatDateTime(o.sentAt) %></li><% } %>
+          <% if (o.deliveredAt) { %><li>Entregado <%= formatDateTime(o.deliveredAt) %> · sumado a caja</li><% } %>
+        </ul>
+      </div>
+      <% } %>
+
+      <div>
+        <ul class="lines compact order-lines">
+          <% o.lines.forEach((l) => { %>
+            <li>
+              <div class="row"><span><strong><%= l.quantity %>×</strong> <%= l.name %></span><span><%= formatPrice(l.lineTotal) %></span></div>
+              <% if (!done) { %><p class="muted small">
+                Salsas: <%= l.sauceNames.length ? l.sauceNames.join(', ') : 'sin salsas' %> · Cubiertos: <%= l.cutleryName %>
+                <% if (l.notes) { %><br>📝 <%= l.notes %><% } %>
+              </p><% } %>
+            </li>
+          <% }) %>
+        </ul>
+        <div class="summary"><%- include('../../partials/summary', { pricing: o }) %></div>
+        <% if (o.discount && !done) { %><p class="discount-note small">🏷 <%= o.discount.reason %><%= o.discount.note ? `: ${o.discount.note}` : '' %><%= o.discount.by ? ` · ${o.discount.by}` : '' %> · <%= formatDateTime(o.discount.at) %></p><% } %>
+      </div>
+    </div>
+
+    <footer class="order-actions">
+      <% if (!['rechazado', 'cancelado'].includes(o.status)) { %>
+        <%# Paso siguiente del circuito %>
+        <% if (waiting) { %>
+          <button class="btn btn-primary" type="button" disabled title="Se habilita <%= config.schedule.unlockMinutes %> minutos antes del horario">⏳ Aceptar desde las <%= hm(o.acceptFrom) %></button>
+        <% } else if (['pendiente', 'reprogramado'].includes(o.status)) { %>
+          <form accept-charset="UTF-8" method="post" action="/pedidos/<%= o.id %>/aceptar<%= q %>" class="inline">
+            <button class="btn btn-primary" type="submit">✓ Aceptar</button>
+          </form>
+        <% } else if (o.isWaitingReady) { %>
+          <button class="btn btn-primary" type="button" disabled data-ready-wait title="Reprogramado: se habilita <%= config.schedule.readyMinutes %> minutos antes del nuevo horario">⏳ Listo desde las <%= hm(o.readyFrom) %> <span class="ready-wait-count">(en <span data-countdown="<%= new Date(o.readyFrom).toISOString() %>" data-countdown-reload>--:--</span>)</span></button>
+        <% } else if (o.status === 'confirmado') { %>
+          <form accept-charset="UTF-8" method="post" action="/pedidos/<%= o.id %>/listo<%= q %>" class="inline">
+            <button class="btn btn-primary" type="submit">🍱 Listo para entregar</button>
+          </form>
+        <% } %>
+        <% if (o.status === 'listo' || o.status === 'enviado') { %>
+          <form accept-charset="UTF-8" method="post" action="/pedidos/<%= o.id %>/pagado<%= q %>" class="inline"<% if (o.status === 'listo' && isDelivery && !o.isMarkedPaid && o.paidWith(P.CASH) > 0) { %> data-confirm="<%= [`El pedido #${o.number} es delivery y paga en EFECTIVO (${formatPrice(o.paidWith(P.CASH))}).`, 'Normalmente se cobra al entregarlo.', '¿Marcarlo como pago igual?'].join("\n") %>"<% } %>>
+            <input type="hidden" name="paid" value="<%= o.isMarkedPaid ? '0' : '1' %>">
+            <button class="btn <%= o.isMarkedPaid ? 'btn-paid is-on' : 'btn-paid' %>" type="submit" title="<%= o.isMarkedPaid ? 'Tocar para quitar la marca de pago' : 'El cliente ya lo abonó. No suma a la caja hasta entregarlo.' %>"><%= o.isMarkedPaid ? '✔ Pagado (quitar)' : '💲 Pedido pago' %></button>
+          </form>
+        <% } %>
+        <% if (o.status === 'listo' && isDelivery) { %>
+          <form accept-charset="UTF-8" method="post" action="/pedidos/<%= o.id %>/enviado<%= q %>" class="inline">
+            <button class="btn btn-primary" type="submit">🛵 Enviado (salió del local)</button>
+          </form>
+        <% } else if ((o.status === 'listo' || o.status === 'enviado') && !o.isMarkedPaid) { %>
+          <button class="btn btn-primary" type="button" disabled title="Primero marcá el pedido como pago">✅ Entregado <span class="ready-wait-count">(falta marcar pago)</span></button>
+        <% } else if (o.status === 'listo' || o.status === 'enviado') { %>
+          <form accept-charset="UTF-8" method="post" action="/pedidos/<%= o.id %>/entregado<%= q %>" class="inline" data-confirm="<%= [`¿Pedido #${o.number} entregado?`, o.changeTransfer > 0 ? `💵 Efectivo a caja: ${formatPrice(o.paidWith(P.CASH) + o.changeTransfer)}` : `Suma a caja: ${formatPrice(o.total)}`, o.changeTransfer > 0 && `💳 Transferir al cliente: ${formatPrice(o.changeTransfer)}`, o.changeTip > 0 && `🛵 Propina: ${formatPrice(o.changeTip)}`].filter(Boolean).join("\n") %>">
+            <button class="btn btn-primary" type="submit">✅ Entregado<%= isDelivery ? '' : ' (lo retiró)' %></button>
+          </form>
+        <% } %>
+
+        <% if (o.isEditableByLocal) { %>
+          <a class="btn" href="/pedidos/<%= o.id %>/editar<%= q %>">✏️ Modificar</a>
+        <% } %>
+
+        <% if (isOpen) { %>
+          <details class="action">
+            <summary class="btn">🔁 Reprogramar</summary>
+            <form accept-charset="UTF-8" method="post" action="/pedidos/<%= o.id %>/reprogramar<%= q %>" class="form action-form resched-form">
+              <% const wl = o.wantedFor ? whenLabel(o.wantedFor).split(' a las ')[0] : ''; const wd = o.wantedFor ? new Date(o.wantedFor) : null; %>
+              <div data-resched-picker <% if (wd) { %>data-day="<%= wd.toLocaleDateString('sv-SE') %>" data-time="<%= String(wd.getHours()).padStart(2, '0') %>:<%= String(wd.getMinutes()).padStart(2, '0') %>" data-title="<%= wl.split(' ')[0] %>" data-sub="<%= String(wd.getDate()).padStart(2, '0') %>/<%= String(wd.getMonth() + 1).padStart(2, '0') %>"<% } %>></div>
+              <p class="muted small"><% if (o.status === 'confirmado') { %><strong>Ya está aceptado: sigue en Activos con el nuevo horario</strong> y queda marcado como reprogramado después de aceptado. Se va a poder pasar a «Listo para entregar» recién <%= config.schedule.readyMinutes %> min antes del nuevo horario.<% } else { %>El contador se mueve con el horario: se puede aceptar <%= config.schedule.unlockMinutes %> min antes.<% } %></p>
+              <label>Mensaje para el cliente (opcional) <input name="note" maxlength="200" value="<%= o.adminNote || '' %>" placeholder="Ej.: mucha demanda, sale en 1 hora"></label>
+              <label>Responsable <input name="by" maxlength="60" placeholder="Quién lo reprograma"></label>
+              <button class="btn btn-primary" type="submit">Guardar nuevo horario</button>
+            </form>
+          </details>
+        <% } %>
+
+        <% if (o.status === 'confirmado') { %>
+          <details class="action">
+            <summary class="btn">🏷 <%= o.discount ? 'Descuento' : 'Aplicar descuento' %></summary>
+            <form accept-charset="UTF-8" method="post" action="/pedidos/<%= o.id %>/descuento<%= q %>" class="form action-form">
+              <%- include('../partials/_discountFields', { values: o.discount ? { discountKind: o.discount.kind, discountValue: String(o.discount.value), discountReason: o.discount.reason, discountNote: o.discount.note || '' } : {}, reasons: discountReasons, base: o.subtotal, fee: o.deliveryFee }) %>
+              <label>Responsable <input name="by" maxlength="60" value="<%= o.discount && o.discount.by || '' %>" placeholder="Quién lo aplica"></label>
+              <button class="btn btn-primary" type="submit">Guardar descuento</button>
+            </form>
+          </details>
+        <% } %>
+
+        <details class="action">
+          <summary class="btn">💱 Cambiar pago</summary>
+          <form accept-charset="UTF-8" method="post" action="/pedidos/<%= o.id %>/pago<%= q %>" class="form action-form pay-form" data-pay-form data-total="<%= o.total %>">
+            <p class="small muted">Total del pedido: <strong><%= formatPrice(o.total) %></strong>. Anotá lo que se cobró de verdad con cada método; si no coincide con el total, queda marcado el sobrante o el restante.</p>
+            <div class="chips chips--small">
+              <button type="button" class="chip" data-pay-all="efectivo">Todo efectivo</button>
+              <button type="button" class="chip" data-pay-all="transferencia">Todo transferencia</button>
+            </div>
+            <div class="pay-split-inputs">
+              <label>💵 Efectivo <input type="text" inputmode="decimal" name="efectivo" value="<%= o.paidWith(P.CASH) %>" autocomplete="off" data-pay-input></label>
+              <label>💳 Transferencia <input type="text" inputmode="decimal" name="transferencia" value="<%= o.paidWith(P.TRANSFER) %>" autocomplete="off" data-pay-input></label>
+            </div>
+            <p class="small" data-pay-check></p>
+            <button class="btn btn-primary" type="submit">Guardar pago</button>
+          </form>
+        </details>
+
+        <% if (isOpen) { %>
+          <details class="action">
+            <summary class="btn btn-danger">✕ Rechazar</summary>
+            <form accept-charset="UTF-8" method="post" action="/pedidos/<%= o.id %>/rechazar<%= q %>" class="form action-form" data-confirm="¿Rechazar el pedido #<%= o.number %>?">
+              <label>Motivo (opcional) <input name="reason" maxlength="200" placeholder="Ej.: sin stock de salmón"></label>
+              <button class="btn btn-danger-solid" type="submit">Rechazar pedido</button>
+            </form>
+          </details>
+        <% } %>
+      <% } %>
+    </footer>
+  </article>
+<% }) %>
+</div>
+
+<%# Plantilla del selector de "Reprogramar" (admin.js la copia en la tarjeta al abrirlo) %>
+<template id="resched-picker-tpl"><%- include('../../partials/whenPicker', { slots: reschedSlots, value: { mode: 'now' }, nowText: '🍣 Pasa a "lo antes posible".', laterText: 'Queda reprogramado para' }) %></template>
+
+<%- include('../partials/footer') %>

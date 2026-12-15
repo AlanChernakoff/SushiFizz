@@ -1,0 +1,60 @@
+<%# Listado de gastos o movimientos de caja, con filtros de día y método. Recibe: entries, totals, filters, presets, basePath, kindLabel %>
+<% const P = config.paymentMethods; %>
+<% const q = (extra) => new URLSearchParams(Object.entries({ dia: filters.day, metodo: filters.method, ...extra }).filter(([, v]) => v)).toString(); %>
+<section class="card-section">
+  <header class="card-section-head">
+    <h2><%= kindLabel %></h2>
+  </header>
+
+  <form accept-charset="UTF-8" method="get" action="<%= basePath %>" class="entries-filters">
+    <div class="chips chips--small">
+      <a class="chip <%= !filters.day ? 'active' : '' %>" href="<%= basePath %>?<%= q({ dia: '' }) %>">Todos los días</a>
+      <a class="chip <%= filters.day === presets.today ? 'active' : '' %>" href="<%= basePath %>?<%= q({ dia: presets.today }) %>">Hoy</a>
+      <a class="chip <%= filters.day === presets.yesterday ? 'active' : '' %>" href="<%= basePath %>?<%= q({ dia: presets.yesterday }) %>">Ayer</a>
+    </div>
+    <div class="chips chips--small">
+      <% [['', 'Todos'], [P.CASH, '💵 Efectivo'], [P.TRANSFER, '💳 Transferencia']].forEach(([value, label]) => { %>
+        <a class="chip <%= filters.method === value ? 'active' : '' %>" href="<%= basePath %>?<%= q({ metodo: value }) %>"><%= label %></a>
+      <% }) %>
+    </div>
+    <label class="inline-field">Día <input type="date" name="dia" value="<%= filters.day %>" max="<%= presets.today %>" data-submit-on-change></label>
+    <% if (filters.method) { %><input type="hidden" name="metodo" value="<%= filters.method %>"><% } %>
+  </form>
+
+  <div class="cash-tiles">
+    <% [['cash', '💵 Efectivo'], ['transfer', '💳 Transferencia'], ['all', 'Total']].forEach(([k, label]) => { const n = totals[k]; %>
+      <div class="tile <%= k === 'all' ? 'tile-total' : '' %>">
+        <span class="tile-label"><%= label %></span>
+        <strong><%= n > 0 ? '+' : n < 0 ? '−' : '' %><%= formatPrice(Math.abs(n)) %></strong>
+      </div>
+    <% }) %>
+  </div>
+
+  <% if (!entries.length) { %>
+    <p class="empty-state">No hay registros<%= filters.day || filters.method ? ' con estos filtros' : ' todavía' %>.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Método</th><th class="center">Caja</th><th class="num">Monto</th><th></th></tr></thead>
+        <tbody>
+          <% entries.forEach((e) => { const s = e.signedAmount; %>
+            <tr>
+              <td><%= formatDateTime(e.at) %></td>
+              <td><span class="kind-pill kind-<%= e.kind %>"><%= { gasto: 'Gasto', ingreso: 'Ingreso', egreso: 'Egreso' }[e.kind] %></span></td>
+              <td><%= e.description %><% if (e.category) { %> <span class="tag"><%= e.category %></span><% } %><% if (e.createdBy) { %><br><small class="muted"><%= e.createdBy %></small><% } %></td>
+              <td><%= e.method === P.TRANSFER ? '💳 Transferencia' : '💵 Efectivo' %></td>
+              <td class="center"><a href="/caja/registro/<%= e.sessionId %>">#<%= e.sessionNumber %></a></td>
+              <td class="num"><strong class="<%= s > 0 ? 'amount-in' : 'amount-out' %>"><%= s > 0 ? '+' : '−' %><%= formatPrice(Math.abs(s)) %></strong></td>
+              <td class="center">
+                <form accept-charset="UTF-8" method="post" action="/caja/registros/<%= e.id %>/eliminar" class="inline" data-confirm="¿Eliminar este registro? Se deja de descontar/sumar en el arqueo.">
+                  <input type="hidden" name="back" value="<%= basePath %>">
+                  <button class="link" type="submit" aria-label="Eliminar" title="Eliminar">✕</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>

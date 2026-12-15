@@ -1,0 +1,170 @@
+<%- include('../partials/header', { title: 'Pedido #' + order.number, back: { href: '/', label: 'Volver al menú' } }) %>
+<% const isTransfer = order.paidWith(config.paymentMethods.TRANSFER) > 0; %>
+<% const toTransfer = order.isSplitPayment ? order.paidWith(config.paymentMethods.TRANSFER) : order.total; %>
+<% const isCash = order.paidWith(config.paymentMethods.CASH) > 0 && !isTransfer; %>
+<% const waDigits = config.whatsappNumber.replace(/\D/g, ''); %>
+<% const waText = encodeURIComponent(`Hola! Te mando el comprobante de la orden #${order.number} (${order.customer.name})`); %>
+
+<% if (myOrders.length > 1 && myOrders.some((o) => o.id === order.id)) { %>
+<section class="panel my-orders-panel" data-my-orders-url="/mis-pedidos/estado" data-my-orders-version="<%= myOrdersVersion %>">
+  <h2>📍 Tus pedidos (<%= myOrders.length %>)</h2>
+  <p class="muted small">Hiciste más de un pedido: cada uno tiene su propio estado. Estás viendo el #<%= order.number %>.</p>
+  <%- include('../partials/myOrders', { list: myOrders, currentId: order.id }) %>
+  <p class="my-orders-note">⏱ Esta lista se guarda <strong>en este celular o navegador por 4 horas</strong>. Después deja de aparecer acá, pero tus pedidos siguen en pie: entrá con el <strong>link de seguimiento</strong> de cada pedido para volver a verlos.</p>
+</section>
+<% } %>
+
+<section class="panel" data-order-status-url="/pedidos/<%= order.id %>/estado" data-order-version="<%= new Date(order.updatedAt).getTime() %>">
+  <h1>¡Pedido enviado! 🎉</h1>
+  <p>Número de orden: <strong>#<%= order.number %></strong> · Estado: <span class="status-pill status-<%= order.statusKey %>"><%= order.statusLabel %></span></p>
+
+  <% if (trackUrl) { %>
+    <div class="track-box" data-track>
+      <div class="track-head">
+        <span class="track-icon" aria-hidden="true">📍</span>
+        <div>
+          <strong>Tu link de seguimiento</strong>
+          <p class="muted small">Guardalo: te trae a esta misma página para ver cómo va tu pedido<%= order.isEditable ? ' y modificarlo' : '' %>, aunque cierres la página o la abras desde otro celular.</p>
+        </div>
+      </div>
+      <div class="track-row">
+        <input class="track-url" type="text" value="<%= trackUrl %>" readonly aria-label="Link de seguimiento" data-track-url>
+        <button type="button" class="btn btn-primary btn-sm" data-track-copy>Copiar</button>
+      </div>
+      <div class="track-actions">
+        <a class="btn btn-sm btn-wa" href="https://wa.me/?text=<%= encodeURIComponent(`Seguimiento de mi pedido #${order.number} en ${storeName}: ${trackUrl}`) %>" target="_blank" rel="noopener">Enviármelo por WhatsApp</a>
+        <button type="button" class="btn btn-sm" data-track-share hidden>Compartir…</button>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (typeof blocked !== 'undefined' && blocked) { %>
+    <div class="notice notice-error">El local ya aceptó tu pedido, así que ya no se puede modificar desde acá. Si necesitás un cambio, escribinos por WhatsApp.</div>
+  <% } %>
+  <% if (typeof justRescheduled !== 'undefined' && justRescheduled) { %>
+    <div class="flash">🔁 Listo, reprogramaste tu pedido para <strong><%= order.wantedFor ? whenLabel(order.wantedFor).replace(/^./, (c) => c.toLowerCase()) : 'lo antes posible' %></strong>. Ya le avisamos al local.</div>
+  <% } %>
+  <% if (typeof justEdited !== 'undefined' && justEdited) { %>
+    <div class="flash">✏️ Tu pedido se actualizó. Nuevo total: <strong><%= formatPrice(order.total) %></strong>. Ya le avisamos al local.</div>
+  <% } %>
+  <% if (order.isWaitingSchedule) { %>
+    <div class="wait-banner wait-banner--client" role="status">
+      <div class="wait-clock">
+        <span class="wait-label">Tenés para modificarlo</span>
+        <span class="wait-time" data-countdown="<%= new Date(order.acceptFrom).toISOString() %>" data-countdown-reload>--:--</span>
+      </div>
+      <div class="wait-info">
+        <strong>⏳ Tu pedido está <%= order.status === 'reprogramado' ? 'reprogramado' : 'programado' %> para <%= whenLabel(order.wantedFor).replace(/^./, (c) => c.toLowerCase()) %></strong>
+        <span>Lo empezamos a preparar a partir de las <strong><%= formatTime(order.acceptFrom) %></strong>. Hasta que el local lo acepte podés cambiar lo que quieras.</span>
+      </div>
+    </div>
+  <% } else if (order.status === 'pendiente') { %>
+    <p class="muted small">El local está revisando tu pedido. Esta página se actualiza sola.</p>
+  <% } else if (order.status === 'confirmado') { %>
+    <div class="notice">✅ ¡El local aceptó tu pedido!</div>
+  <% } else if (order.status === 'reprogramado') { %>
+    <div class="notice">🔁 Tu pedido está reprogramado para <strong><%= order.wantedFor ? whenLabel(order.wantedFor).replace(/^./, (c) => c.toLowerCase()) : 'lo antes posible' %></strong>. El local lo está revisando.</div>
+  <% } else if (order.status === 'listo') { %>
+    <div class="notice">🍱 ¡Tu pedido está listo!<%= order.deliveryMethod === config.deliveryMethods.DELIVERY ? ' Sale en breve.' : ' Ya podés pasar a retirarlo.' %></div>
+  <% } else if (order.status === 'enviado') { %>
+    <div class="notice">🛵 Tu pedido salió del local y va en camino.</div>
+  <% } else if (order.status === 'entregado') { %>
+    <div class="notice">✅ Pedido entregado. ¡Que lo disfrutes!</div>
+  <% } else if (order.status === 'rechazado') { %>
+    <div class="notice notice-error">Lo sentimos, el local no puede tomar tu pedido.<% if (order.adminNote) { %> Motivo: <%= order.adminNote %><% } %></div>
+  <% } %>
+
+  <p><%= order.deliveryMethod === config.deliveryMethods.DELIVERY ? `Delivery a ${order.address}` : 'Retiro en el local' %></p>
+  <% if (order.rescheduledAt && (['reprogramado', 'pendiente'].includes(order.status) || order.rescheduledAfterAccept)) { %>
+    <p class="resched-line">🔁 Reprogramado <%= order.rescheduledBy === 'cliente' ? 'por vos' : 'por el local' %> · antes: <s><%= whenLabel(order.previousWantedFor) %></s><% if (order.rescheduledBy === 'local' && order.adminNote) { %><br><span class="muted">Mensaje del local: <%= order.adminNote %></span><% } %></p>
+  <% } %>
+  <p class="when-line <%= order.wantedFor ? 'is-scheduled' : '' %>"><%= order.wantedFor ? '🗓 Programado para' : '🍣 Para ahora:' %> <strong><%= order.wantedFor ? whenLabel(order.wantedFor).replace(/^./, (c) => c.toLowerCase()) : 'lo antes posible' %></strong></p>
+
+  <h2 class="order-summary-title">Resumen de tu pedido</h2>
+  <ul class="lines compact order-summary-lines">
+    <% order.lines.forEach((l) => { %>
+      <li>
+        <div class="row"><span><%= l.quantity %>× <%= l.name %></span><span><%= formatPrice(l.lineTotal) %></span></div>
+        <small class="muted">Salsas: <%= l.sauceNames && l.sauceNames.length ? l.sauceNames.join(', ') : 'sin salsas' %> · Cubiertos: <%= l.cutleryName %><% if (l.notes) { %> · 📝 <%= l.notes %><% } %></small>
+      </li>
+    <% }) %>
+  </ul>
+  <%- include('../partials/summary', { pricing: order }) %>
+
+  <% if (!order.isEditable && !['entregado', 'rechazado', 'cancelado'].includes(order.status)) { %>
+    <div class="edit-cta edit-cta--locked">
+      <div>
+        <strong>¿Necesitás cambiar algo?</strong>
+        <p class="muted small">El local ya aceptó tu pedido: los cambios los hacemos nosotros. Escribinos y lo vemos.</p>
+      </div>
+      <a class="btn btn-wa btn-sm" href="https://wa.me/<%= waDigits %>?text=<%= encodeURIComponent(`Hola! Quiero hacer un cambio en la orden #${order.number} (${order.customer.name})`) %>" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+    </div>
+  <% } %>
+  <% if (typeof canEdit !== 'undefined' && canEdit) { %>
+    <div class="edit-cta">
+      <div>
+        <strong>¿Te olvidaste algo o querés otro horario?</strong>
+        <p class="muted small">Podés modificar o reprogramar tu pedido hasta que el local lo acepte.</p>
+      </div>
+      <div class="edit-cta-actions">
+        <a class="btn" href="/pedidos/<%= order.id %>/reprogramar">🔁 Cambiar horario</a>
+        <a class="btn" href="/pedidos/<%= order.id %>/modificar">✏️ Modificar pedido</a>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (isCash) { %>
+    <div class="pay-cash">
+      <span class="pay-cash-icon">💵</span>
+      <div>
+        <strong>Pagás en efectivo <%= formatPrice(order.total) %></strong>
+        <% if (order.cashGiven) { %>
+          <p>Abonás con <strong><%= formatPrice(order.cashGiven) %></strong> · <%= order.change > 0 ? `tu vuelto: ${formatPrice(order.change)}` : 'pagás justo, sin vuelto' %></p>
+        <% } else { %><p>Pagás al <%= order.deliveryMethod === config.deliveryMethods.DELIVERY ? 'recibir' : 'retirar' %> el pedido.</p><% } %>
+      </div>
+    </div>
+  <% } %>
+
+  <div class="actions-row">
+    <% if (isTransfer && order.status !== 'rechazado') { %>
+      <button class="btn btn-primary" type="button" data-open-pay>Ver datos para transferir</button>
+    <% } %>
+    <a class="btn" href="/">Volver al menú</a>
+  </div>
+</section>
+
+<% if (isTransfer) { %>
+<dialog class="modal pay-modal" id="pay-modal" aria-labelledby="pay-title" <%= typeof autoOpen !== 'undefined' && autoOpen ? 'data-auto-open' : '' %>>
+  <button class="modal-close" type="button" data-close aria-label="Cerrar">×</button>
+  <div class="modal-body">
+    <p class="pay-number">Orden <strong>#<%= order.number %></strong></p>
+    <h2 id="pay-title" class="pay-total"><%= order.isSplitPayment ? 'A transferir' : 'El total es' %> <strong><%= formatPrice(toTransfer) %></strong></h2>
+    <% if (order.isSplitPayment) { %><p class="small">El resto, <strong><%= formatPrice(order.paidWith(config.paymentMethods.CASH)) %></strong>, en efectivo.</p><% } %>
+
+    <div class="pay-box">
+      <p>Transferí al alias:</p>
+      <div class="alias">
+        <code data-alias><%= config.transferAlias %></code>
+        <button class="btn btn-sm" type="button" data-copy-alias>Copiar</button>
+      </div>
+    </div>
+
+    <div class="wa-box">
+      <p>📲 <strong>Mandá el comprobante por WhatsApp</strong> al <strong><%= config.whatsappNumber %></strong> indicando la orden <strong>#<%= order.number %></strong>.</p>
+      <a class="btn btn-wa" href="https://wa.me/<%= waDigits %>?text=<%= waText %>" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
+    </div>
+
+    <details class="pay-detail">
+      <summary>Ver detalle del pedido</summary>
+      <ul class="lines compact pay-lines">
+        <% order.lines.forEach((l) => { %>
+          <li><div class="row"><span><%= l.quantity %>× <%= l.name %></span><span><%= formatPrice(l.lineTotal) %></span></div></li>
+        <% }) %>
+      </ul>
+      <%- include('../partials/summary', { pricing: order }) %>
+    </details>
+  </div>
+</dialog>
+<% } %>
+
+<%- include('../partials/footer') %>

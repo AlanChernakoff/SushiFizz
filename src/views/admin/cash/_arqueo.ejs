@@ -1,0 +1,97 @@
+<%# Arqueo: una columna por método (Efectivo / Transferencia) y cada concepto en una fila.
+    Con "closeForm" la fila "Contado" lleva inputs (para cerrar caja). %>
+<% const editable = typeof closeForm !== 'undefined' && closeForm; %>
+<% const cols = [
+  { key: 'cash', label: 'Efectivo', icon: '💵', hint: 'Caja física del local', name: 'countedCash' },
+  { key: 'transfer', label: 'Transferencia', icon: '💳', hint: 'Cuenta (banco / billetera)', name: 'countedTransfer' },
+]; %>
+<div class="table-wrap">
+<table class="arqueo-table">
+  <colgroup><col class="arqueo-concept"><col><col></colgroup>
+  <thead>
+    <tr>
+      <th scope="col"></th>
+      <% cols.forEach((c) => { %>
+        <th scope="col" class="arqueo-method"><span class="arqueo-icon"><%= c.icon %></span><%= c.label %><small><%= c.hint %></small></th>
+      <% }) %>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Inicial <small>al abrir la caja</small></th>
+      <% cols.forEach((c) => { %><td><%= formatPrice(summary[c.key].opening) %></td><% }) %>
+    </tr>
+    <tr>
+      <th scope="row">+ Recibido <small>lo que pagaron los clientes</small></th>
+      <% cols.forEach((c) => { %><td><%= formatPrice(summary[c.key].received ?? summary[c.key].system) %></td><% }) %>
+    </tr>
+    <tr class="arqueo-change">
+      <th scope="row">− Vueltos <small>efectivo: devueltos en mano (mostrador) · transferencia: transferidos al cliente (delivery)</small></th>
+      <% cols.forEach((c) => { const ch = summary[c.key].change || 0; %><td data-arqueo-change="<%= c.key %>"><%= ch ? `− ${formatPrice(ch)}` : formatPrice(0) %></td><% }) %>
+    </tr>
+    <tr class="arqueo-change">
+      <th scope="row">− Propinas <small><a href="<%= summary.session.isOpen ? '/propinas' : '#arqueo-propinas' %>" data-open-tips>ver propinas</a></small></th>
+      <td data-arqueo-tips-row="<%= summary.tips || 0 %>"><%= summary.tips ? `− ${formatPrice(summary.tips)}` : formatPrice(0) %></td><td>—</td>
+    </tr>
+    <% const money = (n, sign) => (n ? `${sign} ${formatPrice(n)}` : formatPrice(0)); %>
+    <tr class="arqueo-entry">
+      <th scope="row">− Gastos <small><a href="/caja/gastos">ver gastos</a></small></th>
+      <% cols.forEach((c) => { %><td><%= c.key === 'transfer' ? '—' : money(summary[c.key].expenses || 0, '−') %></td><% }) %>
+    </tr>
+    <tr class="arqueo-entry">
+      <th scope="row">+ Ingresos <small>movimientos de caja</small></th>
+      <% cols.forEach((c) => { %><td><%= c.key === 'transfer' ? '—' : money(summary[c.key].movIn || 0, '+') %></td><% }) %>
+    </tr>
+    <tr class="arqueo-entry">
+      <th scope="row">− Egresos <small>movimientos de caja</small></th>
+      <% cols.forEach((c) => { %><td><%= c.key === 'transfer' ? '—' : money(summary[c.key].movOut || 0, '−') %></td><% }) %>
+    </tr>
+    <tr class="arqueo-expected">
+      <th scope="row">= Esperado</th>
+      <% cols.forEach((c) => { %><td><%= formatPrice(summary[c.key].expected) %></td><% }) %>
+    </tr>
+    <tr class="arqueo-counted">
+      <th scope="row">Contado<% if (editable) { %> <span class="req">*</span><% } %> <small>lo que hay de verdad</small></th>
+      <% cols.forEach((c) => { %>
+        <td>
+          <% if (editable) { %>
+            <% const neg = c.key === 'transfer' && summary[c.key].expected < 0; %>
+            <input type="text" inputmode="<%= neg ? 'text' : 'decimal' %>" name="<%= c.name %>" required placeholder="<%= neg ? '-' + formatPrice(-summary[c.key].expected) : '$ 0' %>" autocomplete="off"
+                   data-arqueo-input<%= neg ? ' data-negative' : '' %> data-method="<%= c.key %>" data-expected="<%= summary[c.key].expected %>"
+                   data-label="<%= c.label %> contado" aria-label="<%= c.label %> contado">
+            <% if (neg) { %><small class="muted" data-negative-hint>Puede ser negativo: escribilo con “-” adelante</small><% } %>
+          <% } else { %><%= summary[c.key].counted === null ? '—' : formatPrice(summary[c.key].counted) %><% } %>
+        </td>
+      <% }) %>
+    </tr>
+    <tr class="arqueo-diff">
+      <th scope="row">Diferencia <small>contado − esperado</small></th>
+      <% cols.forEach((c) => { const d = diffInfo(summary[c.key].diff); %>
+        <td><span class="diff <%= d.cls %>" data-arqueo-diff="<%= c.key %>" data-label="<%= c.label %>"><%= d.text %></span></td>
+      <% }) %>
+    </tr>
+  </tbody>
+</table>
+</div>
+<%# Detalle de propinas: total del turno y lo de cada repartidor. Abierta: las activas del turno. Cerrada: las que se pagaron al cerrar (histórico). %>
+<% const td = summary.tipsDetail; %>
+<% if (td && td.total > 0) { const notYet = Math.round((td.total - (summary.tips || 0)) * 100) / 100; %>
+  <details class="arqueo-tips" id="arqueo-propinas" data-arqueo-tips>
+    <summary>
+      <span>🛵 Propinas <%= summary.session.isOpen ? 'del turno' : 'pagadas en este turno' %>: <strong data-tips-total="<%= td.total %>"><%= formatPrice(td.total) %></strong>
+        <small class="muted">· <%= td.couriers.length %> repartidor<%= td.couriers.length === 1 ? '' : 'es' %> · <%= td.count %> propina<%= td.count === 1 ? '' : 's' %></small></span>
+      <span class="btn btn-sm btn-tip arqueo-tips-btn">Ver propina</span>
+    </summary>
+    <%- include('../partials/_tipCards', { couriers: td.couriers }) %>
+  </details>
+<% } %>
+<% if (summary.changeTransfer) { %>
+  <p class="small muted">🪙 Vueltos a transferir a clientes: <strong><%= formatPrice(summary.changeTransfer) %></strong>. Ese efectivo queda en la caja (ya está sumado en Efectivo) y se resta de Transferencia.</p>
+<% } %>
+<% if (true) { %>
+  <p class="small muted">💳 La columna Transferencia cuenta los pedidos cobrados por transferencia menos los vueltos transferidos a clientes. No descuenta gastos ni movimientos.</p>
+<% } %>
+<% const pd = summary.paymentDiff || 0; %>
+<% if (pd !== 0) { %>
+  <p class="small muted">Lo recibido incluye <span class="pay-diff <%= pd > 0 ? 'pay-over' : 'pay-short' %>"><%= pd > 0 ? '+' : '−' %><%= formatPrice(Math.abs(pd)) %> <%= pd > 0 ? 'de sobrantes' : 'de restantes' %></span> de pedidos cobrados de más o de menos.</p>
+<% } %>

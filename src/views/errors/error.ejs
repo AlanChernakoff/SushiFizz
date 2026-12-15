@@ -1,0 +1,10 @@
+<%- include('../partials/header', { title: 'Error', back: { href: '/', label: 'Volver al menú' } }) %>
+<section class="panel">
+  <h1><%= status %></h1>
+  <p><%= message %></p>
+  <% if (typeof details !== 'undefined' && details) { %>
+    <ul><% Object.values(details).forEach((d) => { %><li class="error"><%= d %></li><% }) %></ul>
+  <% } %>
+  <a class="btn" href="javascript:history.back()">Volver</a>
+</section>
+<%- include('../partials/footer') %>

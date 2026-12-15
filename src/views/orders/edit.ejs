@@ -1,0 +1,50 @@
+<%- include('../partials/header', { title: 'Modificar pedido #' + order.number, back: { href: '/pedidos/' + order.id, label: 'Volver a mi pedido' } }) %>
+<% const D = config.deliveryMethods, P = config.paymentMethods; %>
+<% const err = (k) => errors[k] ? `<span class="error">${errors[k]}</span>` : ''; %>
+<% const isCash = order.paymentMethod === P.CASH && !order.isSplitPayment; %>
+
+<section class="panel edit-order">
+  <h1>Modificar pedido #<%= order.number %></h1>
+  <p class="muted">Agregá o quitá productos, salsas y cubiertos. Podés cambiarlo hasta que el local lo acepte; al guardar le avisamos al instante.</p>
+  <% if (errors.form) { %><div class="notice notice-error"><%= errors.form %></div><% } %>
+
+  <div class="notice notice-error" data-locked-notice hidden>El local acaba de aceptar tu pedido: ya no se puede modificar desde acá. <a href="/pedidos/<%= order.id %>">Ver mi pedido</a></div>
+  <form accept-charset="UTF-8" method="post" action="/pedidos/<%= order.id %>/modificar" class="form edit-order-form" data-order-form-client data-status-url="/pedidos/<%= order.id %>/estado">
+    <%- include('../partials/orderEditor', { catalog, lines, fee: config.deliveryFee, error: errors.items }) %>
+
+    <fieldset class="when-fieldset">
+      <legend>¿Para cuándo?</legend>
+      <%- include('../partials/whenPicker', { slots, value: when, error: errors.schedule }) %>
+    </fieldset>
+
+    <fieldset>
+      <legend>Entrega</legend>
+      <div class="options">
+        <label class="option"><input type="radio" name="deliveryMethod" value="<%= D.PICKUP %>" <%= values.deliveryMethod === D.PICKUP ? 'checked' : '' %>> Retiro en el local</label>
+        <label class="option"><input type="radio" name="deliveryMethod" value="<%= D.DELIVERY %>" <%= values.deliveryMethod === D.DELIVERY ? 'checked' : '' %>> Delivery (+<%= formatPrice(config.deliveryFee) %>)</label>
+      </div>
+    </fieldset>
+    <label data-show-when-delivery>Dirección <input name="address" value="<%= values.address || '' %>" autocomplete="street-address"></label><%- err('address') %>
+
+    <% if (isCash) { %>
+      <label>¿Con cuánto abonás? <span class="muted small">(opcional, para llevarte el vuelto)</span>
+        <input type="text" name="cashGiven" inputmode="decimal" value="<%= values.cashGiven || '' %>" placeholder="$ 0" autocomplete="off" data-client-cash>
+        <small class="cash-hint" data-client-cash-hint></small>
+      </label>
+      <input type="hidden" name="transferPart" value="" data-client-transfer>
+      <div class="cash-split" data-client-split hidden>
+        <p data-client-split-text></p>
+        <button type="button" class="btn btn-sm" data-client-split-toggle></button>
+      </div><%- err('cashGiven') %>
+    <% } else { %>
+      <p class="muted small">Pagás <%= order.isSplitPayment ? 'parte por transferencia' : 'por transferencia' %>: si cambia el total, en tu pedido vas a ver el nuevo monto a transferir.</p>
+    <% } %>
+
+    <div class="actions-row">
+      <a class="btn" href="/pedidos/<%= order.id %>">Cancelar</a>
+      <button class="btn btn-primary btn-lg" type="submit">Guardar cambios · <span data-client-total></span></button>
+    </div>
+  </form>
+</section>
+
+<%- include('../partials/footer') %>
