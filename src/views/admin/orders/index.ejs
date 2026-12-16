@@ -280,7 +280,7 @@
               <label>💵 Efectivo <input type="text" inputmode="decimal" name="efectivo" value="<%= o.paidWith(P.CASH) %>" autocomplete="off" data-pay-input></label>
               <label>💳 Transferencia <input type="text" inputmode="decimal" name="transferencia" value="<%= o.paidWith(P.TRANSFER) %>" autocomplete="off" data-pay-input></label>
             </div>
-            <% if (o.status !== 'entregado' && o.change > 0) { %><p class="small muted">Al guardar se quita el vuelto anotado (<%= formatPrice(o.change) %>): queda lo que escribas acá.</p><% } %>
+            <% if (o.status !== 'entregado' && o.change > 0) { %><p class="small muted">Al guardar se quita el vuelto anotado (<%= formatPrice(o.change) %>)<% if (o.changeTip > 0) { %> <strong>y la propina de <%= formatPrice(o.changeTip) %></strong><% } %>: queda lo que escribas acá.</p><% } %>
             <p class="small" data-pay-check></p>
             <button class="btn btn-primary" type="submit">Guardar pago</button>
           </form>

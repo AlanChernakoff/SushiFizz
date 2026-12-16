@@ -641,15 +641,18 @@ class OrderService {
     // no supera lo que paga en efectivo, significa que paga justo (sin vuelto).
     const patch = { payments, paymentMethod };
     const changeBefore = order.change;
+    const tipBefore = order.changeTip;
     if (cashGiven !== undefined) {
       const given = Number(cashGiven);
       if (cashGiven !== null && (!Number.isFinite(given) || given < 0)) throw new ValidationError({ cashGiven: 'Monto inválido en "Paga con"' });
       const cash = payments[this.config.paymentMethods.CASH] || 0;
       patch.cashGiven = cashGiven !== null && cash > 0 && given > cash ? Math.round(given * 100) / 100 : null;
+      // Sin vuelto no queda nada que repartir: se borra también lo que se había decidido hacer con él (propina, transferencia).
+      if (patch.cashGiven === null && order.changeHandling) patch.changeHandling = null;
     }
     const updated = await this.orders.update(id, patch);
     const changeText = updated.change !== changeBefore
-      ? ` · vuelto: ${formatPrice(changeBefore)} → ${updated.change ? `${formatPrice(updated.change)} (paga con ${formatPrice(updated.cashGiven)})` : 'sin vuelto'}`
+      ? ` · vuelto: ${formatPrice(changeBefore)} → ${updated.change ? `${formatPrice(updated.change)} (paga con ${formatPrice(updated.cashGiven)})` : 'sin vuelto'}${tipBefore > updated.changeTip ? ` · se quitó la propina de ${formatPrice(tipBefore)}` : ''}`
       : '';
     const methodsAfter = Object.keys(payments).sort().join('+');
     // Qué tipo de cambio fue: dividido, cambio de método o solo el monto.

@@ -123,3 +123,18 @@ test('cambiar pago: "paga con" se puede corregir o quitar, y el vuelto se recalc
   assert.strictEqual((await s.setPayments(o.id, { transferencia: o.total }, { cashGiven: 150000 })).cashGiven, null);
   await assert.rejects(() => s.setPayments(o.id, { efectivo: o.total }, { cashGiven: NaN }), /Datos inválidos/);
 });
+
+test('cambiar pago sin vuelto: también se borra la propina que salía de ese vuelto', async () => {
+  const c = createContainer();
+  const s = c.orderService;
+  const store = {};
+  await c.cartService.addItem(store, { itemType: 'product', itemId: 'philadelphia', variantId: 'x10', quantity: 1, sauces: {}, cutlery: {} });
+  const o = await s.placeOrder(store, { customer: { name: 'Ana', phone: '1145458756' }, deliveryMethod: 'delivery', address: 'Calle 123', paymentMethod: 'efectivo', cashGiven: 50000 });
+  await c.repos.orders.update(o.id, { changeHandling: { mode: 'propina', tip: 1000, transfer: 0 } });
+  assert.strictEqual((await s.getById(o.id)).changeTip, 1000);
+  const u = await s.setPayments(o.id, { efectivo: o.total }, { cashGiven: null });
+  assert.strictEqual(u.changeHandling, null);
+  assert.strictEqual(u.changeTip, 0);
+  const log = (await c.activityService.list({ hidden: true })).find((e) => e.action === 'pedido.pago');
+  assert.match(log.detail, /se quitó la propina/);
+});
