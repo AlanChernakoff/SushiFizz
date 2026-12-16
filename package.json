@@ -9,6 +9,7 @@
     "test": "node --test",
     "datos:borrar": "node scripts/borrar-datos.js",
     "datos:demo": "node scripts/cargar-demo.js",
+    "datos:activos": "node scripts/cargar-activos.js",
     "simular": "node scripts/simular-dia.js"
   },
   "engines": {
