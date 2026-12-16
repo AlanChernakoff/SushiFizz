@@ -94,12 +94,25 @@ document.querySelectorAll('[data-pay-form]').forEach((form) => {
     const a = parseMoney(cashInput.value || '0');
     const b = parseMoney(transferInput.value || '0');
     if (a === null || b === null) { check.innerHTML = '<span class="error">Monto inválido</span>'; submit.disabled = true; return; }
+    const g = givenInput && givenInput.value.trim() ? parseMoney(givenInput.value) : 0;
+    if (g === null) { check.innerHTML = '<span class="error">Monto inválido en "Paga con"</span>'; submit.disabled = true; return; }
     submit.disabled = a + b <= 0;
     const diff = Math.round((a + b - total) * 100) / 100;
     check.innerHTML = diff === 0
       ? `<span class="pay-diff pay-exact">✓ Cobrado exacto: ${money.format(total)}</span>`
       : `Cobrado ${money.format(a + b)} · <span class="pay-diff ${diff > 0 ? 'pay-over' : 'pay-short'}">${diff > 0 ? '+' : '−'}${money.format(Math.abs(diff))} ${diff > 0 ? 'sobrante' : 'restante'}</span>`;
+    // Vuelto que va a quedar: lo que entrega menos lo que paga en efectivo.
+    if (givenInput) {
+      const change = a > 0 && g > a ? Math.round((g - a) * 100) / 100 : 0;
+      check.innerHTML += change > 0
+        ? ` · <span class="pay-diff pay-change">vuelto ${money.format(change)}</span>`
+        : ' · <span class="muted">sin vuelto</span>';
+    }
   };
+  // "Paga con" (solo en el panel de pedidos): al cambiar lo cobrado en efectivo, el billete anterior deja de valer.
+  const givenInput = form.querySelector('[data-pay-given]');
+  const dropGiven = () => { if (givenInput) givenInput.value = ''; };
+  givenInput?.addEventListener('input', () => validate());
   // Al escribir un monto, el otro método se completa con lo que falta para el total (y viceversa).
   // Si después corregís también el otro a mano, se respeta lo escrito (así se puede anotar un sobrante o un restante).
   const typed = new Set();
@@ -109,13 +122,14 @@ document.querySelectorAll('[data-pay-form]').forEach((form) => {
     if (n !== null && !typed.has(other)) other.value = show(Math.max(0, Math.round((total - n) * 100) / 100));
     validate();
   };
-  cashInput.addEventListener('input', () => complete(cashInput, transferInput));
-  transferInput.addEventListener('input', () => complete(transferInput, cashInput));
+  cashInput.addEventListener('input', () => { dropGiven(); complete(cashInput, transferInput); });
+  transferInput.addEventListener('input', () => { dropGiven(); complete(transferInput, cashInput); });
   form.querySelectorAll('[data-pay-all]').forEach((btn) => btn.addEventListener('click', () => {
     const toCash = btn.dataset.payAll === 'efectivo';
     cashInput.value = toCash ? show(total) : '0';
     transferInput.value = toCash ? '0' : show(total);
     typed.clear();
+    dropGiven();
     validate();
   }));
   validate();

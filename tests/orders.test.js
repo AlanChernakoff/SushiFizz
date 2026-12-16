@@ -100,3 +100,26 @@ test('cobro distinto al total: guarda sobrante o restante y la caja suma lo cobr
   assert.strictEqual(r.totals.total, 12000);
   await assert.rejects(() => s.setPayments(o.id, { efectivo: 0, transferencia: 0 }), /Datos inválidos/);
 });
+
+test('cambiar pago: "paga con" se puede corregir o quitar, y el vuelto se recalcula', async () => {
+  const c = createContainer();
+  const s = c.orderService;
+  const store = {};
+  await c.cartService.addItem(store, { itemType: 'product', itemId: 'philadelphia', variantId: 'x10', quantity: 1, sauces: {}, cutlery: {} });
+  const o = await s.placeOrder(store, { customer: { name: 'Gabriel', phone: '1145458756' }, deliveryMethod: 'retiro', address: null, paymentMethod: 'efectivo', cashGiven: 150000 });
+  assert.strictEqual(o.change, 150000 - o.total);
+
+  // Sin informar "paga con" no se toca (así funciona el cambio de pago desde la caja).
+  assert.strictEqual((await s.setPayments(o.id, { efectivo: o.total })).change, 150000 - o.total);
+  // Vacío: paga justo, sin vuelto.
+  let u = await s.setPayments(o.id, { efectivo: o.total }, { cashGiven: null });
+  assert.strictEqual(u.cashGiven, null);
+  assert.strictEqual(u.change, 0);
+  // Otro billete: vuelto nuevo.
+  u = await s.setPayments(o.id, { efectivo: o.total }, { cashGiven: o.total + 500 });
+  assert.strictEqual(u.change, 500);
+  // Un monto que no supera lo que paga en efectivo, o todo por transferencia: sin vuelto.
+  assert.strictEqual((await s.setPayments(o.id, { efectivo: o.total }, { cashGiven: o.total })).cashGiven, null);
+  assert.strictEqual((await s.setPayments(o.id, { transferencia: o.total }, { cashGiven: 150000 })).cashGiven, null);
+  await assert.rejects(() => s.setPayments(o.id, { efectivo: o.total }, { cashGiven: NaN }), /Datos inválidos/);
+});

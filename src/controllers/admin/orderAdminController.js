@@ -56,6 +56,14 @@ module.exports = ({ orderService, cashService, catalogService, activityService, 
     if (n === null) errors.cashGiven = 'Monto inválido';
     return n;
   };
+  // "Paga con" de Cambiar pago: sin el campo no se toca (undefined); vacío = paga justo (null).
+  const readGiven = (body) => {
+    if (body.cashGiven === undefined) return undefined;
+    const raw = String(body.cashGiven).trim();
+    if (!raw) return null;
+    const n = parseMoney(raw);
+    return n === null ? NaN : n;
+  };
   // Forma de pago del formulario: efectivo, transferencia o dividido (monto en cada uno).
   const PAY_MODES = [P.CASH, P.TRANSFER, 'dividido'];
   const readPayment = (body, errors) => {
@@ -187,7 +195,7 @@ module.exports = ({ orderService, cashService, catalogService, activityService, 
       return orderService.setPayments(req.params.id, {
         [CASH]: parseMoney(req.body.efectivo || '0'),
         [TRANSFER]: parseMoney(req.body.transferencia || '0'),
-      });
+      }, { cashGiven: readGiven(req.body) });
     }, 'actualizado: se guardó el pago'),
 
     // Borrar un pedido (cualquier estado). Si estaba en la caja abierta, se descuenta del arqueo.

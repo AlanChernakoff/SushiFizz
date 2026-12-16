@@ -618,7 +618,7 @@ class OrderService {
    * Puede no coincidir con el total (redondeos, pagó de más o de menos): la diferencia queda
    * como sobrante o restante del pedido, y la caja suma lo cobrado de verdad.
    */
-  async setPayments(id, amounts) {
+  async setPayments(id, amounts, { cashGiven } = {}) {
     const order = await this.getById(id);
     if ([S.REJECTED, S.CANCELLED].includes(order.status)) throw new AppError(`El pedido #${order.number} está ${order.statusLabel.toLowerCase()}`);
     const methods = Object.values(this.config.paymentMethods);
@@ -637,7 +637,20 @@ class OrderService {
     // El repositorio actualiza el mismo objeto: se guarda cómo estaba antes.
     const wasSplit = order.isSplitPayment;
     const paidBefore = order.paidTotal;
-    const updated = await this.orders.update(id, { payments, paymentMethod });
+    // "Paga con": undefined = no se toca. Si se informa, reemplaza al anterior; vacío, o un monto que
+    // no supera lo que paga en efectivo, significa que paga justo (sin vuelto).
+    const patch = { payments, paymentMethod };
+    const changeBefore = order.change;
+    if (cashGiven !== undefined) {
+      const given = Number(cashGiven);
+      if (cashGiven !== null && (!Number.isFinite(given) || given < 0)) throw new ValidationError({ cashGiven: 'Monto inválido en "Paga con"' });
+      const cash = payments[this.config.paymentMethods.CASH] || 0;
+      patch.cashGiven = cashGiven !== null && cash > 0 && given > cash ? Math.round(given * 100) / 100 : null;
+    }
+    const updated = await this.orders.update(id, patch);
+    const changeText = updated.change !== changeBefore
+      ? ` · vuelto: ${formatPrice(changeBefore)} → ${updated.change ? `${formatPrice(updated.change)} (paga con ${formatPrice(updated.cashGiven)})` : 'sin vuelto'}`
+      : '';
     const methodsAfter = Object.keys(payments).sort().join('+');
     // Qué tipo de cambio fue: dividido, cambio de método o solo el monto.
     const kind = updated.isSplitPayment && !wasSplit ? 'Pago dividido'
@@ -646,7 +659,7 @@ class OrderService {
     const diff = updated.paymentDiff;
     const diffText = diff ? ` · ${diff > 0 ? 'sobrante' : 'restante'} ${formatPrice(Math.abs(diff))}` : '';
     return this.#logged('pedido.pago', updated, {
-      detail: `${kind} · Antes: ${before} → ahora: ${describePayments(updated)} · total del pedido ${formatPrice(updated.total)}${diffText}`,
+      detail: `${kind} · Antes: ${before} → ahora: ${describePayments(updated)} · total del pedido ${formatPrice(updated.total)}${diffText}${changeText}`,
       amount: Math.round((updated.paidTotal - paidBefore) * 100) / 100 || null,
     });
   }
