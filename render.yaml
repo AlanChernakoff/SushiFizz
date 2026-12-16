@@ -20,6 +20,9 @@ services:
         value: admin
       - key: ADMIN_PASSWORD
         sync: false # Render la pide al crear el servicio
+      # Base de datos (MongoDB Atlas): sin esto los pedidos se pierden en cada reinicio, porque el disco de Render se borra.
+      - key: MONGODB_URI
+        sync: false # Render la pide al crear el servicio: mongodb+srv://usuario:clave@cluster.../sushifizz
       - key: SESSION_SECRET
         generateValue: true
       - key: STORE_NAME

@@ -11,6 +11,31 @@ npm run dev            # http://localhost:3000 (se reinicia solo al guardar)
 npm test
 ```
 
+## Dónde se guardan los datos
+
+Pedidos, cajas (arqueos), gastos/movimientos y el registro de actividad:
+
+- **Con `MONGODB_URI`** → **MongoDB** (`src/repositories/mongoStore.js`). Es lo que hay que usar en Render: su disco se borra en cada reinicio o deploy.
+- **Sin `MONGODB_URI`** → archivo `datos/db.json` (`ARCHIVO_DATOS`), cómodo para desarrollar.
+
+El sistema trabaja en memoria y graba en la base solo los documentos que cambian (un documento por pedido, caja, movimiento y registro). Colecciones: `pedidos`, `cajas`, `movimientos`, `actividad` y `contadores` (próximo número de pedido y de caja). Tiene que haber **un solo servidor** usando cada base: para probar en tu PC usá otro nombre de base.
+
+### MongoDB Atlas + Render
+
+1. En [MongoDB Atlas](https://www.mongodb.com/atlas) creá un cluster gratis (M0), un usuario de base de datos y, en *Network Access*, permití `0.0.0.0/0` (Render no tiene IP fija en el plan gratis).
+2. *Connect → Drivers* te da la dirección. Agregale el nombre de la base antes del `?`: `mongodb+srv://usuario:clave@cluster0.xxxxx.mongodb.net/sushifizz?retryWrites=true&w=majority`.
+3. En Render → el servicio → *Environment* → agregá `MONGODB_URI` con esa dirección y guardá (se reinicia solo). En el log tiene que aparecer `💾 Conectado a MongoDB (base "sushifizz")`.
+
+### Comandos de datos
+
+```bash
+npm run datos:demo                  # carga 50 pedidos de ejemplo: caja #1 cerrada y caja #2 abierta, 25 entregados en cada una
+npm run datos:demo -- --reemplazar  # lo mismo, borrando lo que haya (deja copia en datos/respaldos/)
+npm run datos:borrar                # deja la base vacía (deja copia en datos/respaldos/)
+```
+
+Usan la misma base que el servidor (`MONGODB_URI` del `.env`, o el archivo). Corrélos con el servidor parado; si cargaste datos en la base que usa Render, reiniciá el servicio para que los lea.
+
 ## Arquitectura
 
 ```
@@ -22,7 +47,7 @@ Request → Route → Controller → Service → Repository → (memoria hoy / D
 | Capa | Carpeta | Responsabilidad |
 |---|---|---|
 | **Model** | `src/models` | Entidades del negocio: `Product`, `Promotion`, `Cart`, `Order` |
-| **Repository** | `src/repositories` | Cómo se guardan/leen los datos. Hoy en memoria |
+| **Repository** | `src/repositories` | Cómo se guardan/leen los datos: en memoria, persistidos en MongoDB o en un archivo JSON (`store.js`) |
 | **Service** | `src/services` | Reglas de negocio: catálogo, precios, carrito, pedidos |
 | **Controller** | `src/controllers` | Finos: leen el request, llaman servicios, eligen vista |
 | **View** | `src/views` | Plantillas EJS (partials reutilizables) |

@@ -17,7 +17,7 @@ const CashEntryRepository = require('./memory/CashEntryRepository');
 const ActivityRepository = require('./memory/ActivityRepository');
 
 // ÚNICO punto donde se decide qué persistencia se usa.
-// Para migrar a una DB: cambiás estos "new" por las versiones SQL y nada más se entera.
+// Los datos del día a día (pedidos, cajas, movimientos, actividad) se persisten aparte: ver store.js (MongoDB o JSON).
 function createRepositories() {
   return {
     products: new ProductRepository(seed.products.map(withImage)),

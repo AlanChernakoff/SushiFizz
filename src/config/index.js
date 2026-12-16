@@ -13,6 +13,10 @@ module.exports = {
   // Dónde se guardan pedidos, cajas e historial (JSON). Vacío o "no" = solo en memoria.
   dataFile: ['', 'no'].includes(String(process.env.ARCHIVO_DATOS ?? 'datos/db.json').trim()) ? null
     : require('path').resolve(__dirname, '..', '..', String(process.env.ARCHIVO_DATOS ?? 'datos/db.json').trim()),
+  // MongoDB (p. ej. Atlas). Si está definida, los datos se guardan ahí y no en el archivo JSON (necesario en Render).
+  mongoUri: (process.env.MONGODB_URI || '').trim() || null,
+  // Nombre de la base; vacío = el que viene en la URI, o "sushifizz".
+  mongoDb: (process.env.MONGODB_DB || '').trim() || null,
   storeName: process.env.STORE_NAME || 'Sushi Fizz',
   deliveryFee: Number(process.env.DELIVERY_FEE) || 0,
   transferAlias: process.env.TRANSFER_ALIAS || '',

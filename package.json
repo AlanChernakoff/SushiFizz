@@ -8,6 +8,7 @@
     "dev": "node --watch src/server.js",
     "test": "node --test",
     "datos:borrar": "node scripts/borrar-datos.js",
+    "datos:demo": "node scripts/cargar-demo.js",
     "simular": "node scripts/simular-dia.js"
   },
   "engines": {
@@ -17,6 +18,7 @@
     "dotenv": "^16.4.5",
     "ejs": "^3.1.10",
     "express": "^4.21.1",
-    "express-session": "^1.18.1"
+    "express-session": "^1.18.1",
+    "mongodb": "^7.10.0"
   }
 }

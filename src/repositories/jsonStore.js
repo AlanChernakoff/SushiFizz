@@ -13,7 +13,7 @@ const reviveDates = (key, value) => (typeof value === 'string' && ISO_DATE.test(
 const today = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD (hora local)
 
 function attachJsonStore(repos, file, { delayMs = 250, log = console } = {}) {
-  if (!file) return { save: () => {}, flush: () => {}, file: null, loaded: false };
+  if (!file) return { save: () => {}, flush: () => {}, cancel: () => {}, file: null, loaded: false };
   const dir = path.dirname(file);
   const backupDir = path.join(dir, 'respaldos');
   fs.mkdirSync(backupDir, { recursive: true });
@@ -61,6 +61,8 @@ function attachJsonStore(repos, file, { delayMs = 250, log = console } = {}) {
   let timer = null;
   const save = () => { if (!timer) timer = setTimeout(writeNow, delayMs); };
   const flush = () => { if (timer) { clearTimeout(timer); writeNow(); } };
+  /** Descarta lo pendiente de grabar (se usa al borrar los datos). */
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
   for (const key of PERSISTED) repos[key].onChange = save;
 
   // 3) Al cerrar el servidor (Ctrl+C, reinicio) se graba lo pendiente.
@@ -68,7 +70,7 @@ function attachJsonStore(repos, file, { delayMs = 250, log = console } = {}) {
     process.once(signal, () => { flush(); process.exit(0); });
   }
   process.once('exit', flush);
-  return { save, flush, file, loaded };
+  return { save, flush, cancel, file, loaded };
 }
 
 module.exports = { attachJsonStore };
