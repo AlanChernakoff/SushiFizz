@@ -580,3 +580,23 @@ body.admin:has(.orders-scroll) .container { padding-bottom: 14px; }
 .order-actions, .order.is-done .order-actions { gap: 6px; margin-top: 8px; padding-top: 8px; }
 .order-actions:empty { display: none; }
 .order-actions .btn { padding: 6px 13px; font-size: .86rem; }
+
+/* ---- Tarjetas colapsadas: se ve solo el resumen; al tocarlas se despliega el detalle (.is-open lo pone admin.js) ---- */
+.order-head, .order-summary { cursor: pointer; }
+.order-head, .order.is-done .order-head { margin-bottom: 6px; }
+.order-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 16px; font-size: .93rem; line-height: 1.35; border-radius: 8px; }
+.order-summary:focus-visible { outline: 3px solid var(--st-bd); outline-offset: 3px; }
+.order-summary:hover .os-chevron { background: var(--st); color: var(--st-ink); }
+.os-name { font-size: 1rem; }
+.os-phone { white-space: nowrap; }
+.os-count { padding: 1px 9px; border-radius: 999px; background: #fff; border: 1px solid var(--st-bd); font-size: .84rem; white-space: nowrap; }
+.os-count b { font-variant-numeric: tabular-nums; }
+.os-count.is-wait { background: #e9f0fb; border-color: #8fb3e3; color: #1f4f8f; }
+.os-pay { margin-left: auto; text-align: right; }
+.os-total { font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.os-chevron { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 1px solid var(--st-bd); color: var(--st); font-size: .9rem; line-height: 1; transition: transform .15s; }
+.order.status-pendiente .os-chevron { color: #7a5b00; }
+.order.is-open .os-chevron { transform: rotate(180deg); }
+.order-body { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--st-bd); }
+.order.is-open .order-body { display: block; }
+@media (max-width: 640px) { .os-pay { margin-left: 0; text-align: left; } .os-total { margin-left: auto; } }

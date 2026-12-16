@@ -722,6 +722,40 @@ document.querySelectorAll('[data-table-scroll]').forEach((wrap) => {
   });
 });
 
+// Tarjetas de pedidos colapsadas: se ve el resumen y, al tocar el encabezado o el resumen, se despliega el detalle.
+// Las que dejaste abiertas siguen abiertas cuando la página se actualiza sola; después de una acción (aceptar,
+// marcar pago...) la tarjeta en la que estabas vuelve abierta.
+(() => {
+  const cards = [...document.querySelectorAll('.order[id^="pedido-"]')].filter((c) => c.querySelector('[data-order-toggle]'));
+  if (!cards.length) return;
+  let open = [];
+  try { open = JSON.parse(sessionStorage.getItem('ordersOpen') || '[]'); } catch { /* nada */ }
+  const save = () => { try { sessionStorage.setItem('ordersOpen', JSON.stringify(open.slice(-60))); } catch { /* nada */ } };
+  const setOpen = (card, on) => {
+    card.classList.toggle('is-open', on);
+    card.querySelector('[data-order-toggle]').setAttribute('aria-expanded', String(on));
+    open = open.filter((id) => id !== card.id);
+    if (on) open.push(card.id);
+  };
+  const target = window.location.hash.slice(1);
+  for (const card of cards) {
+    if (open.includes(card.id) || card.id === target) setOpen(card, true);
+    card.addEventListener('click', (e) => {
+      // Solo el encabezado y el resumen abren/cierran; el teléfono, el tacho y los demás botones hacen lo suyo.
+      if (!e.target.closest('.order-head, .order-summary') || e.target.closest('a, button, form, input, summary')) return;
+      setOpen(card, !card.classList.contains('is-open'));
+      save();
+    });
+    card.querySelector('[data-order-toggle]').addEventListener('keydown', (e) => {
+      if ((e.key !== 'Enter' && e.key !== ' ') || e.target !== e.currentTarget) return;
+      e.preventDefault();
+      setOpen(card, !card.classList.contains('is-open'));
+      save();
+    });
+  }
+  save();
+})();
+
 // Lista de pedidos con barra de desplazamiento propia: ocupa hasta el borde de abajo de la pantalla y
 // recuerda dónde estabas cuando la página se actualiza sola o después de tocar un botón de una tarjeta.
 (() => {

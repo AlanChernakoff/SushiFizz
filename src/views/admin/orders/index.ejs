@@ -80,6 +80,21 @@
       </div>
     </header>
 
+    <%# Resumen (tarjeta cerrada): solo lo importante. Al tocar el encabezado o este renglón se despliega el detalle. %>
+    <div class="order-summary" data-order-toggle role="button" tabindex="0" aria-expanded="false" aria-controls="detalle-<%= o.id %>" title="Tocá para ver el detalle del pedido">
+      <strong class="os-name"><%= o.customer.name || 'Sin nombre' %></strong>
+      <% if (o.customer.phone) { %><a class="os-phone" href="tel:<%= o.customer.phone %>">📞 <%= o.customer.phone %></a><% } %>
+      <span class="os-where"><%= isDelivery ? `📍 ${o.address || 'Sin dirección'}` : '🏪 Retiro en el local' %></span>
+      <% if (waiting) { %><span class="os-count is-wait" title="Programado: todavía no se puede aceptar">⏳ Se habilita en <b data-countdown="<%= new Date(o.acceptFrom).toISOString() %>">--:--</b></span>
+      <% } else if (o.isWaitingReady) { %><span class="os-count is-wait" title="Reprogramado: todavía no se puede marcar listo">⏳ Listo en <b data-countdown="<%= new Date(o.readyFrom).toISOString() %>">--:--</b></span>
+      <% } else if (!done && !['rechazado', 'cancelado'].includes(o.status)) { %><span class="os-count" title="Tiempo desde que se recibió el pedido">⏱ hace <b data-countdown="<%= new Date(o.createdAt).toISOString() %>" data-countdown-mode="since">--:--</b></span><% } %>
+      <span class="os-pay"><%- include('../../partials/payment', { order: o }) %></span>
+      <strong class="os-total"><%= formatPrice(o.total) %></strong>
+      <span class="os-chevron" aria-hidden="true">▾</span>
+    </div>
+
+    <div class="order-body" id="detalle-<%= o.id %>">
+
     <% if (o.hasUnseenChange) { %>
       <div class="modified-banner" role="status">
         <div>
@@ -262,6 +277,7 @@
         <% } %>
       <% } %>
     </footer>
+    </div>
   </article>
 <% }) %>
 </div>
