@@ -280,11 +280,7 @@
               <label>💵 Efectivo <input type="text" inputmode="decimal" name="efectivo" value="<%= o.paidWith(P.CASH) %>" autocomplete="off" data-pay-input></label>
               <label>💳 Transferencia <input type="text" inputmode="decimal" name="transferencia" value="<%= o.paidWith(P.TRANSFER) %>" autocomplete="off" data-pay-input></label>
             </div>
-            <% if (o.status !== 'entregado') { %>
-              <%# Con cuánto paga en efectivo (para el vuelto). Al cambiar el efectivo se vacía: hay que volver a indicarlo si sigue habiendo vuelto. %>
-              <label>🪙 Paga con <small class="muted">(billete que entrega; vacío = paga justo, sin vuelto)</small>
-                <input type="text" inputmode="decimal" name="cashGiven" value="<%= o.change > 0 ? o.cashGiven : '' %>" placeholder="Sin vuelto" autocomplete="off" data-pay-given></label>
-            <% } %>
+            <% if (o.status !== 'entregado' && o.change > 0) { %><p class="small muted">Al guardar se quita el vuelto anotado (<%= formatPrice(o.change) %>): queda lo que escribas acá.</p><% } %>
             <p class="small" data-pay-check></p>
             <button class="btn btn-primary" type="submit">Guardar pago</button>
           </form>

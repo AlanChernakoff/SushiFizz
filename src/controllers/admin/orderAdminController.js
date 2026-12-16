@@ -56,14 +56,6 @@ module.exports = ({ orderService, cashService, catalogService, activityService, 
     if (n === null) errors.cashGiven = 'Monto inválido';
     return n;
   };
-  // "Paga con" de Cambiar pago: sin el campo no se toca (undefined); vacío = paga justo (null).
-  const readGiven = (body) => {
-    if (body.cashGiven === undefined) return undefined;
-    const raw = String(body.cashGiven).trim();
-    if (!raw) return null;
-    const n = parseMoney(raw);
-    return n === null ? NaN : n;
-  };
   // Forma de pago del formulario: efectivo, transferencia o dividido (monto en cada uno).
   const PAY_MODES = [P.CASH, P.TRANSFER, 'dividido'];
   const readPayment = (body, errors) => {
@@ -190,12 +182,15 @@ module.exports = ({ orderService, cashService, catalogService, activityService, 
     paid: action((req) => orderService.markPaid(req.params.id, req.body.paid !== '0'), 'actualizado: marca de pago'),
     delivered: action((req) => orderService.markDelivered(req.params.id), 'entregado y sumado a caja', { follow: true }),
     // Pago: montos por método (permite dividir, p. ej. 15.000 en efectivo + 5.000 por transferencia).
-    payment: action((req) => {
+    // Lo que se guarda acá es lo cobrado de verdad: el vuelto anotado deja de valer (salvo en un pedido ya
+    // entregado, donde el vuelto ya se repartió y está en el arqueo).
+    payment: action(async (req) => {
       const { CASH, TRANSFER } = config.paymentMethods;
+      const current = await orderService.getById(req.params.id);
       return orderService.setPayments(req.params.id, {
         [CASH]: parseMoney(req.body.efectivo || '0'),
         [TRANSFER]: parseMoney(req.body.transferencia || '0'),
-      }, { cashGiven: readGiven(req.body) });
+      }, current.status === S.DELIVERED ? {} : { cashGiven: null });
     }, 'actualizado: se guardó el pago'),
 
     // Borrar un pedido (cualquier estado). Si estaba en la caja abierta, se descuenta del arqueo.
