@@ -647,12 +647,19 @@ class OrderService {
       if (cashGiven !== null && (!Number.isFinite(given) || given < 0)) throw new ValidationError({ cashGiven: 'Monto inválido en "Paga con"' });
       const cash = payments[this.config.paymentMethods.CASH] || 0;
       patch.cashGiven = cashGiven !== null && cash > 0 && given > cash ? Math.round(given * 100) / 100 : null;
-      // Sin vuelto no queda nada que repartir: se borra también lo que se había decidido hacer con él (propina, transferencia).
-      if (patch.cashGiven === null && order.changeHandling) patch.changeHandling = null;
+      if (patch.cashGiven === null && tipBefore > 0) {
+        // La propina ya asignada al repartidor no se borra nunca: del vuelto queda solo esa parte.
+        if (!cash) throw new AppError(`El pedido #${order.number} tiene una propina de ${formatPrice(tipBefore)} que sale del efectivo: dejá una parte en efectivo o cambiá primero la propina`);
+        patch.cashGiven = Math.round((cash + tipBefore) * 100) / 100;
+        patch.changeHandling = { ...order.changeHandling, tip: tipBefore, transfer: 0 };
+      } else if (patch.cashGiven === null && order.changeHandling) {
+        // Sin vuelto ni propina no queda nada que repartir.
+        patch.changeHandling = null;
+      }
     }
     const updated = await this.orders.update(id, patch);
     const changeText = updated.change !== changeBefore
-      ? ` · vuelto: ${formatPrice(changeBefore)} → ${updated.change ? `${formatPrice(updated.change)} (paga con ${formatPrice(updated.cashGiven)})` : 'sin vuelto'}${tipBefore > updated.changeTip ? ` · se quitó la propina de ${formatPrice(tipBefore)}` : ''}`
+      ? ` · vuelto: ${formatPrice(changeBefore)} → ${updated.change ? `${formatPrice(updated.change)} (paga con ${formatPrice(updated.cashGiven)})` : 'sin vuelto'}${tipBefore > 0 ? ` · se mantiene la propina de ${formatPrice(updated.changeTip)}` : ''}`
       : '';
     const methodsAfter = Object.keys(payments).sort().join('+');
     // Qué tipo de cambio fue: dividido, cambio de método o solo el monto.

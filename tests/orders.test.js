@@ -124,17 +124,23 @@ test('cambiar pago: "paga con" se puede corregir o quitar, y el vuelto se recalc
   await assert.rejects(() => s.setPayments(o.id, { efectivo: o.total }, { cashGiven: NaN }), /Datos inválidos/);
 });
 
-test('cambiar pago sin vuelto: también se borra la propina que salía de ese vuelto', async () => {
+test('cambiar pago: quita el vuelto pero la propina ya asignada se mantiene', async () => {
   const c = createContainer();
   const s = c.orderService;
   const store = {};
   await c.cartService.addItem(store, { itemType: 'product', itemId: 'philadelphia', variantId: 'x10', quantity: 1, sauces: {}, cutlery: {} });
   const o = await s.placeOrder(store, { customer: { name: 'Ana', phone: '1145458756' }, deliveryMethod: 'delivery', address: 'Calle 123', paymentMethod: 'efectivo', cashGiven: 50000 });
-  await c.repos.orders.update(o.id, { changeHandling: { mode: 'propina', tip: 1000, transfer: 0 } });
-  assert.strictEqual((await s.getById(o.id)).changeTip, 1000);
+  await c.repos.orders.update(o.id, { changeHandling: { mode: 'propina', tip: 1000, transfer: 0, courier: 'Juan' } });
   const u = await s.setPayments(o.id, { efectivo: o.total }, { cashGiven: null });
-  assert.strictEqual(u.changeHandling, null);
-  assert.strictEqual(u.changeTip, 0);
-  const log = (await c.activityService.list({ hidden: true })).find((e) => e.action === 'pedido.pago');
-  assert.match(log.detail, /se quitó la propina/);
+  assert.strictEqual(u.changeTip, 1000);
+  assert.strictEqual(u.change, 1000); // del vuelto queda solo la propina
+  assert.strictEqual(u.changeHandling.courier, 'Juan');
+  // Dividido: la propina sigue.
+  const v = await s.setPayments(o.id, { efectivo: 5000, transferencia: o.total - 5000 }, { cashGiven: null });
+  assert.strictEqual(v.changeTip, 1000);
+  // Todo por transferencia la borraría: no se permite.
+  await assert.rejects(() => s.setPayments(o.id, { transferencia: o.total }, { cashGiven: null }), /propina/);
+  assert.strictEqual((await s.getById(o.id)).changeTip, 1000);
+  const logs = (await c.activityService.list({ hidden: true })).filter((e) => e.action === 'pedido.pago');
+  assert.ok(logs.some((e) => /se mantiene la propina/.test(e.detail)));
 });
