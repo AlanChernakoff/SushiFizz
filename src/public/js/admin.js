@@ -803,15 +803,15 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   printPdf(link.href);
 });
-// Después de aceptar un pedido, adelantarlo a cocina o crear una comanda, la página vuelve con ?imprimir=<qué>-<id>:
+// Después de aceptar un pedido (comanda), pasarlo a listo (ticket), adelantarlo a cocina o crear una comanda, la página vuelve con ?imprimir=<qué>-<id>:
 // se imprime una sola vez y se saca de la dirección (así no vuelve a imprimirse cuando la pantalla se actualiza sola).
 (() => {
   const params = new URLSearchParams(window.location.search);
-  const m = /^(todo|comanda|suelta)-([A-F0-9]{8})$/.exec(params.get('imprimir') || '');
+  const m = /^(todo|comanda|ticket|suelta)-([A-F0-9]{8})$/.exec(params.get('imprimir') || '');
   if (!params.has('imprimir')) return;
   params.delete('imprimir');
   window.history.replaceState(null, '', `${window.location.pathname}?${params}${window.location.hash}`);
   if (!m) return;
   const [, what, id] = m;
-  printPdf(what === 'suelta' ? `${BASE}/comandas/${id}/comanda.pdf` : `${BASE}/pedidos/${id}/ticket.pdf${what === 'comanda' ? '?solo=comanda' : ''}`);
+  printPdf(what === 'suelta' ? `${BASE}/comandas/${id}/comanda.pdf` : `${BASE}/pedidos/${id}/ticket.pdf${what === 'todo' ? '' : `?solo=${what}`}`);
 })();

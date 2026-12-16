@@ -97,7 +97,7 @@ module.exports = ({ orderService, cashService, catalogService, activityService, 
     });
   }
   // follow: al pasar el pedido de etapa, la pantalla va a la pestaña donde quedó (Activos, Listos, Enviados…).
-  // print: 'todo' (comanda + ticket) o 'comanda' → al volver a la lista, admin.js lo manda a la impresora.
+  // print: 'comanda' (al aceptar o adelantar a cocina) o 'ticket' (al pasar a listo) → al volver a la lista, admin.js lo manda a la impresora.
   const action = (fn, verb, { follow = false, print = null } = {}) => async (req, res) => {
     try {
       const order = await fn(req);
@@ -159,7 +159,7 @@ module.exports = ({ orderService, cashService, catalogService, activityService, 
     },
 
     // Al aceptar sale sola la comanda (cocina) + el ticket.
-    accept: action((req) => orderService.accept(req.params.id), 'aceptado: se imprime comanda + ticket', { follow: true, print: 'todo' }),
+    accept: action((req) => orderService.accept(req.params.id), 'aceptado: se imprime la comanda', { follow: true, print: 'comanda' }),
     // Adelanta la comanda a cocina sin aceptar el pedido (programados grandes): no cambia el estado ni toca la caja.
     kitchen: action((req) => orderService.sendToKitchen(req.params.id, { by: req.body.by }), 'adelantado a cocina: se imprime la comanda', { print: 'comanda' }),
     /** PDF para la comandera. ?solo=ticket|comanda (sin eso, comanda + ticket) · ?descargar=1 lo baja en vez de abrirlo. */
@@ -177,7 +177,7 @@ module.exports = ({ orderService, cashService, catalogService, activityService, 
       const wantedFor = readWhenFor(req.body, order.wantedFor);
       return orderService.reschedule(order.id, { wantedFor, by: 'local', staff: req.body.by, note: req.body.note || '' });
     }, 'reprogramado'),
-    ready: action((req) => orderService.markReady(req.params.id), 'listo para entregar', { follow: true }),
+    ready: action((req) => orderService.markReady(req.params.id), 'listo para entregar: se imprime el ticket', { follow: true, print: 'ticket' }),
     sent: action((req) => orderService.markSent(req.params.id), 'enviado', { follow: true }),
     paid: action((req) => orderService.markPaid(req.params.id, req.body.paid !== '0'), 'actualizado: marca de pago'),
     delivered: action((req) => orderService.markDelivered(req.params.id), 'entregado y sumado a caja', { follow: true }),
@@ -228,7 +228,7 @@ module.exports = ({ orderService, cashService, catalogService, activityService, 
         const tab = order.status === S.CONFIRMED ? 'activos' : order.isWaitingSchedule ? 'programados' : 'pendientes';
         const canal = deliveryMethod === D.DELIVERY ? 'delivery' : 'mostrador';
         // Cargado ya aceptado: sale la comanda + el ticket, igual que al aceptar uno de la web.
-        const print = order.status === S.CONFIRMED ? `&imprimir=todo-${order.id}` : '';
+        const print = order.status === S.CONFIRMED ? `&imprimir=comanda-${order.id}` : '';
         res.redirect(`/?filtro=${tab}&canal=${canal}&msg=${encodeURIComponent(`Pedido #${order.number} cargado (${order.statusLabel.toLowerCase()})`)}${print}#pedido-${order.id}`);
       } catch (err) {
         if (!(err instanceof AppError)) throw err;
