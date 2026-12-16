@@ -36,6 +36,12 @@ npm run datos:borrar                # deja la base vacía (deja copia en datos/r
 
 Usan la misma base que el servidor (`MONGODB_URI` del `.env`, o el archivo). Corrélos con el servidor parado; si cargaste datos en la base que usa Render, reiniciá el servicio para que los lea.
 
+## Comandera (ticket + comanda) y comandas sueltas
+
+- **Ticket + comanda en PDF** (papel de 80 mm, `src/services/ticketPdf.js`): al **aceptar** un pedido se manda a imprimir la comanda (cocina) y el ticket (nombre, teléfono, dirección, resumen, total y a qué hora sale; dice **PAGADO** solo si el pedido está marcado como pago). En cada tarjeta, en cualquier estado, están los botones **🧾 Ticket**, **🍳 Comanda** y **⬇ PDF**.
+- **Adelantar a cocina**: un pedido programado no se puede aceptar hasta 90 min antes; con **👨‍🍳 Adelantar a cocina** se imprime su comanda antes, sin aceptarlo (no cambia de estado ni entra a la caja; la tarjeta queda con el aviso "En cocina").
+- **Comandas** (menú del panel): "pedidos futuros" cargados a mano solo para cocina (cliente, día y hora en que sale, productos, salsas y cubiertos). No son pedidos: no tienen precio ni cuentan en el arqueo. Reemplaza el truco de cargar un "bagel suelto" con el pedido en los comentarios.
+
 ## Arquitectura
 
 ```

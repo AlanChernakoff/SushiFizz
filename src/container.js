@@ -6,6 +6,7 @@ const CartService = require('./services/CartService');
 const OrderService = require('./services/OrderService');
 const CashService = require('./services/CashService');
 const { ActivityService } = require('./services/ActivityService');
+const ComandaService = require('./services/ComandaService');
 
 /**
  * Inyección de dependencias manual: se arma todo el grafo en un solo lugar.
@@ -19,6 +20,7 @@ function createContainer(overrides = {}) {
   const activityService = new ActivityService({ activity: repos.activity });
   const orderService = new OrderService({ orders: repos.orders, pricingService, cartService, catalogService, activityService, config });
   const cashService = new CashService({ cashSessions: repos.cashSessions, cashEntries: repos.cashEntries, orderService, activityService, config });
-  return { config, repos, catalogService, pricingService, cartService, orderService, cashService, activityService };
+  const comandaService = new ComandaService({ comandas: repos.comandas, activityService });
+  return { config, repos, catalogService, pricingService, cartService, orderService, cashService, activityService, comandaService };
 }
 module.exports = { createContainer };

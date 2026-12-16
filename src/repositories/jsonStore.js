@@ -7,7 +7,7 @@ const path = require('path');
 // - Una copia por día en datos/respaldos/ (db-AAAA-MM-DD.json).
 // - Si el archivo está dañado, se aparta (db.danado-<fecha>.json) y se arranca vacío, sin pisarlo.
 
-const PERSISTED = ['orders', 'cashSessions', 'cashEntries', 'activity'];
+const PERSISTED = ['orders', 'cashSessions', 'cashEntries', 'activity', 'comandas'];
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const reviveDates = (key, value) => (typeof value === 'string' && ISO_DATE.test(value) ? new Date(value) : value);
 const today = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD (hora local)

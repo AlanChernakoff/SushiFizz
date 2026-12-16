@@ -447,6 +447,22 @@ class OrderService {
   }
 
   /**
+   * Adelanta la comanda a cocina de un pedido que todavía no se puede aceptar (programado: se acepta recién
+   * 90 min antes). Es solo un aviso: el pedido sigue en su estado, el cliente lo puede seguir modificando
+   * y no entra a la caja. Si se vuelve a mandar (p. ej. porque cambió), queda registrado de nuevo.
+   */
+  async sendToKitchen(id, { by = '' } = {}) {
+    const order = await this.#assertStatus(id, [S.PENDING, S.RESCHEDULED], 'adelantar a cocina');
+    const again = order.isInKitchen;
+    const done = await this.orders.update(id, { kitchenSentAt: new Date(), kitchenSentBy: String(by || '').trim().slice(0, 60) || null });
+    await this.#log('pedido.comanda', done, {
+      detail: `${again ? 'Comanda reenviada' : 'Comanda adelantada'} a cocina antes de aceptarlo · ${done.wantedFor ? `sale ${whenLabel(done.wantedFor).replace(/^./, (c) => c.toLowerCase())}` : 'lo antes posible'} · ${describeItems(done)}`,
+      by,
+    });
+    return done;
+  }
+
+  /**
    * Descuento a un pedido en Activos. discount: { kind: 'fijo' | 'porcentaje' | 'ninguno', value, reason, note, by }.
    * 'ninguno' (o valor 0) lo quita. El cobro se ajusta al nuevo total. Queda en el historial reservado.
    */
@@ -561,7 +577,11 @@ class OrderService {
    * Es solo un tilde en la tarjeta: la caja lo suma recién cuando pasa a entregado.
    */
   async markPaid(id, paid = true) {
-    await this.#assertStatus(id, [S.READY, S.SENT], paid ? 'marcar como pago' : 'quitar la marca de pago');
+    // Transferencia: se puede marcar pago ya en Activos (el cliente transfiere antes). Sigue el mismo camino
+    // (Activo → Listo → Enviado → Entregado) y suma a la caja recién al entregarse.
+    const order = await this.getById(id);
+    const early = order.paidWith(this.config.paymentMethods.TRANSFER) > 0 || (!paid && order.isMarkedPaid);
+    await this.#assertStatus(id, [S.READY, S.SENT, ...(early ? [S.CONFIRMED] : [])], paid ? 'marcar como pago' : 'quitar la marca de pago');
     return this.#logged(paid ? 'pedido.pagado' : 'pedido.pago_quitado', await this.orders.update(id, { paidMarkAt: paid ? new Date() : null }));
   }
 

@@ -72,6 +72,7 @@
       </div>
       <div class="order-head-badges">
         <% if (o.wantedFor && !done) { %><span class="when-pill" title="El cliente lo programó">🗓 <%= whenLabel(o.wantedFor) %></span><% } %>
+        <% if (o.isInKitchen && isOpen) { %><span class="kitchen-pill" title="Comanda adelantada a cocina el <%= formatDateTime(o.kitchenSentAt) %><%= o.kitchenSentBy ? ` por ${o.kitchenSentBy}` : '' %>. El pedido todavía no está aceptado.">🍳 En cocina</span><% } %>
         <% if (o.isMarkedPaid && !done) { %><span class="paid-pill" title="El cliente ya lo abonó. Se suma a la caja al entregarlo.">✔ Pagado</span><% } %>
         <% if (o.rescheduledAfterAccept && !done) { %><span class="resched-pill" title="Se reprogramó después de aceptado">🔁 Reprogramado</span><% } %>
         <% if (o.hasUnseenChange) { %><span class="modified-pill">✏️ Modificado</span><% } %>
@@ -205,7 +206,8 @@
             <button class="btn btn-primary" type="submit">🍱 Listo para entregar</button>
           </form>
         <% } %>
-        <% if (o.status === 'listo' || o.status === 'enviado') { %>
+        <%# Pedido pago: en Listos y Enviados; en Activos solo si paga por transferencia (ya pudo transferir). Suma a la caja recién al entregarse. %>
+        <% if (o.status === 'listo' || o.status === 'enviado' || (o.status === 'confirmado' && (o.paidWith(P.TRANSFER) > 0 || o.isMarkedPaid))) { %>
           <form accept-charset="UTF-8" method="post" action="/pedidos/<%= o.id %>/pagado<%= q %>" class="inline"<% if (o.status === 'listo' && isDelivery && !o.isMarkedPaid && o.paidWith(P.CASH) > 0) { %> data-confirm="<%= [`El pedido #${o.number} es delivery y paga en EFECTIVO (${formatPrice(o.paidWith(P.CASH))}).`, 'Normalmente se cobra al entregarlo.', '¿Marcarlo como pago igual?'].join("\n") %>"<% } %>>
             <input type="hidden" name="paid" value="<%= o.isMarkedPaid ? '0' : '1' %>">
             <button class="btn <%= o.isMarkedPaid ? 'btn-paid is-on' : 'btn-paid' %>" type="submit" title="<%= o.isMarkedPaid ? 'Tocar para quitar la marca de pago' : 'El cliente ya lo abonó. No suma a la caja hasta entregarlo.' %>"><%= o.isMarkedPaid ? '✔ Pagado (quitar)' : '💲 Pedido pago' %></button>
@@ -226,6 +228,20 @@
         <% if (o.isEditableByLocal) { %>
           <a class="btn" href="/pedidos/<%= o.id %>/editar<%= q %>">✏️ Modificar</a>
         <% } %>
+
+        <%# Adelantar la comanda a cocina sin aceptar el pedido (programados grandes): no cambia el estado ni entra a la caja. %>
+        <% if (o.isEditable) { %>
+          <form accept-charset="UTF-8" method="post" action="/pedidos/<%= o.id %>/cocina<%= q %>" class="inline" data-confirm="<%= [`¿${o.isInKitchen ? 'Volver a mandar' : 'Adelantar'} a cocina la comanda del pedido #${o.number}?`, 'Se imprime la comanda. El pedido sigue sin aceptar y no entra a la caja.'].join("\n") %>">
+            <button class="btn btn-kitchen" type="submit" title="Imprime la comanda para que cocina lo vaya preparando. El pedido sigue sin aceptar.">👨‍🍳 <%= o.isInKitchen ? 'Reenviar a cocina' : 'Adelantar a cocina' %></button>
+          </form>
+        <% } %>
+
+        <%# Comandera: reimprimir el ticket o la comanda en cualquier estado, o bajar el PDF con los dos. %>
+        <span class="print-group">
+          <a class="btn" data-print-pdf href="/pedidos/<%= o.id %>/ticket.pdf?solo=ticket" title="Imprimir el ticket (cliente / bolsa)">🧾 Ticket</a>
+          <a class="btn" data-print-pdf href="/pedidos/<%= o.id %>/ticket.pdf?solo=comanda" title="Imprimir la comanda (cocina)">🍳 Comanda</a>
+          <a class="btn" href="/pedidos/<%= o.id %>/ticket.pdf?descargar=1" title="Descargar el PDF con la comanda y el ticket">⬇ PDF</a>
+        </span>
 
         <% if (isOpen) { %>
           <details class="action">

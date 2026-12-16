@@ -77,14 +77,21 @@ test('aceptado sin reprogramar, o reprogramado a "lo antes posible": se puede pa
   assert.strictEqual((await c.orderService.markReady(o.id)).status, 'listo');
 });
 
-test('pedido pago: se marca solo en listo, queda el tilde y no entra al arqueo hasta entregarse', async () => {
+test('pedido pago: se marca en listo/enviado (y en activos si es transferencia), queda el tilde y no entra al arqueo hasta entregarse', async () => {
   const c = createContainer();
   const s = await c.cashService.open({ openedAt: new Date(Date.now() - H), openingCash: 0, openingTransfer: 0 });
   const store = {};
   await c.cartService.addItem(store, { itemType: 'product', itemId: 'philadelphia', variantId: 'x10', quantity: 1, sauces: {}, cutlery: {} });
   const o = await c.orderService.placeOrder(store, { customer: { name: 'Ana', phone: '1155556666' }, deliveryMethod: 'retiro', paymentMethod: 'transferencia' });
   await c.orderService.accept(o.id);
-  await assert.rejects(() => c.orderService.markPaid(o.id), /marcar como pago/);
+  // Transferencia: se puede marcar pago ya en Activos; sigue el camino normal y no suma hasta entregarse.
+  assert.ok((await c.orderService.markPaid(o.id)).isMarkedPaid);
+  assert.strictEqual((await c.orderService.getById(o.id)).status, 'confirmado');
+  assert.strictEqual((await c.cashService.summary(s)).orders.length, 0);
+  assert.ok(!(await c.orderService.markPaid(o.id, false)).isMarkedPaid);
+  // En efectivo no: en Activos todavía no se cobró.
+  const cashOrder = await c.orderService.createManual({ customer: { name: 'Efe', phone: '' }, deliveryMethod: 'retiro', paymentMethod: 'efectivo', accept: true, items: [{ itemType: 'product', itemId: 'agua', variantId: null, quantity: 1, sauces: {}, cutlery: {}, notes: '' }] });
+  await assert.rejects(() => c.orderService.markPaid(cashOrder.id), /marcar como pago/);
   await c.orderService.markReady(o.id);
   const p = await c.orderService.markPaid(o.id);
   assert.ok(p.isMarkedPaid);

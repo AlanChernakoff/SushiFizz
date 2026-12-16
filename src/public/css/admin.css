@@ -611,3 +611,37 @@ body.admin:has(.orders-scroll) .container { padding-bottom: 14px; }
 .change-note.has-change { background: #fff; border: 2px solid var(--change); color: #3a1626; }
 .change-amount { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--change); color: #fff; font-size: 1.06em; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .change-note .change-before { color: var(--change-dark); }
+
+/* ---- Comandera: botones de impresión en la tarjeta y aviso "En cocina" ---- */
+.print-group { display: inline-flex; gap: 0; }
+.print-group .btn { border-radius: 0; margin-left: -1px; }
+.print-group .btn:first-child { border-radius: 999px 0 0 999px; margin-left: 0; }
+.print-group .btn:last-child { border-radius: 0 999px 999px 0; }
+.btn-kitchen { border-color: #b45309; color: #92400e; font-weight: 700; }
+.btn-kitchen:hover { background: #fff3e0; }
+.kitchen-pill { padding: 3px 10px; border-radius: 999px; background: #fff; color: #92400e; border: 2px solid #d97706; font-size: .76rem; font-weight: 800; white-space: nowrap; }
+
+/* ---- Comandas sueltas (pedidos futuros) ---- */
+.comanda-layout { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .comanda-layout { grid-template-columns: 1fr; } }
+.comanda-form { display: grid; gap: 12px; position: sticky; top: 84px; }
+.comanda-form h2, .comanda-title { margin: 0 0 4px !important; font-size: 1.15rem !important; }
+.comanda-form textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); resize: vertical; }
+.comanda-form .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.comanda-more summary { cursor: pointer; margin-bottom: 8px; }
+.comanda-title { margin-bottom: 10px !important; }
+.comandas { display: grid; gap: 10px; }
+.comanda { background: #fffaf0; border: 2px solid #f0c98a; border-radius: var(--radius); padding: 10px 14px; scroll-margin-top: 90px; }
+.comanda:target { box-shadow: 0 0 0 4px #f0c98a; }
+.comanda-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.comanda-when { display: grid; justify-items: center; min-width: 96px; padding: 4px 10px; border-radius: 10px; background: #1f2a24; color: #fff; line-height: 1.15; }
+.comanda-when strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.comanda-when span { font-size: .74rem; opacity: .85; }
+.comanda-who { display: grid; flex: 1; min-width: 140px; }
+.comanda-items { margin: 8px 0 4px; padding-left: 20px; font-weight: 700; font-size: 1.02rem; }
+.comanda p { margin: 3px 0; }
+.comanda-foot { margin-top: 6px !important; }
+.comanda-done { margin-top: 16px; }
+.comanda-done summary { cursor: pointer; font-weight: 600; color: var(--color-muted); }
+.comanda-done-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--color-border); font-size: .9rem; }
+.comanda-done-actions { display: inline-flex; gap: 6px; flex-shrink: 0; }

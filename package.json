@@ -20,6 +20,7 @@
     "ejs": "^3.1.10",
     "express": "^4.21.1",
     "express-session": "^1.18.1",
-    "mongodb": "^7.10.0"
+    "mongodb": "^7.10.0",
+    "pdfkit": "^0.21.0"
   }
 }

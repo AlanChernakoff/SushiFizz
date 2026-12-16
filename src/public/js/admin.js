@@ -779,3 +779,39 @@ document.querySelectorAll('[data-table-scroll]').forEach((wrap) => {
   box.addEventListener('scroll', () => { if (!timer) timer = setTimeout(remember, 150); }, { passive: true });
   window.addEventListener('pagehide', remember);
 })();
+
+// Comandera: manda un PDF (ticket y/o comanda) directo al cuadro de impresión, sin salir de la pantalla.
+// Si el navegador no deja imprimir desde acá, lo abre en otra pestaña para imprimirlo a mano.
+function printPdf(url) {
+  document.getElementById('print-frame')?.remove();
+  const frame = document.createElement('iframe');
+  frame.id = 'print-frame';
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+  frame.addEventListener('load', () => {
+    // Un respiro para que el visor de PDF termine de cargar el documento.
+    setTimeout(() => {
+      try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch { window.open(url, '_blank'); }
+    }, 400);
+  });
+  frame.src = url;
+  document.body.appendChild(frame);
+}
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[data-print-pdf]');
+  if (!link) return;
+  e.preventDefault();
+  printPdf(link.href);
+});
+// Después de aceptar un pedido, adelantarlo a cocina o crear una comanda, la página vuelve con ?imprimir=<qué>-<id>:
+// se imprime una sola vez y se saca de la dirección (así no vuelve a imprimirse cuando la pantalla se actualiza sola).
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  const m = /^(todo|comanda|suelta)-([A-F0-9]{8})$/.exec(params.get('imprimir') || '');
+  if (!params.has('imprimir')) return;
+  params.delete('imprimir');
+  window.history.replaceState(null, '', `${window.location.pathname}?${params}${window.location.hash}`);
+  if (!m) return;
+  const [, what, id] = m;
+  printPdf(what === 'suelta' ? `${BASE}/comandas/${id}/comanda.pdf` : `${BASE}/pedidos/${id}/ticket.pdf${what === 'comanda' ? '?solo=comanda' : ''}`);
+})();

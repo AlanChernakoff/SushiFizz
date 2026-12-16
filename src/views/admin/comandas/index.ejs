@@ -1,0 +1,93 @@
+<%- include('../partials/header', { title: 'Comandas' }) %>
+<% const pad = (n) => String(n).padStart(2, '0'); %>
+<% const sale = (d) => { const x = new Date(d); return `${pad(x.getHours())}:${pad(x.getMinutes())} hs`; }; %>
+<% const dia = (d) => whenLabel(d).split(' a las ')[0]; %>
+
+<div class="admin-head">
+  <div>
+    <h1>Comandas</h1>
+    <p class="muted small">Pedidos futuros para adelantarle a cocina. No son pedidos: no tienen precio ni entran a la caja o al arqueo.</p>
+  </div>
+</div>
+<% if (msg) { %><div class="flash"><%= msg %></div><% } %>
+<% if (error) { %><div class="notice notice-error"><%= error %></div><% } %>
+
+<div class="comanda-layout">
+  <form accept-charset="UTF-8" method="post" action="/comandas" class="panel form comanda-form">
+    <h2>＋ Crear comanda</h2>
+    <label><span>Cliente <span class="req">*</span></span>
+      <input name="customerName" maxlength="80" required value="<%= values.customerName %>" placeholder="Ej.: Helena Hacovic">
+      <% if (errors.customerName) { %><span class="error"><%= errors.customerName %></span><% } %>
+    </label>
+    <div class="field-grid">
+      <label><span>Sale el día <span class="req">*</span></span><input type="date" name="day" required value="<%= values.day %>"></label>
+      <label><span>A las <span class="req">*</span></span><input type="time" name="time" required value="<%= values.time %>"></label>
+    </div>
+    <% if (errors.dueAt) { %><span class="error"><%= errors.dueAt %></span><% } %>
+    <label><span>Qué hay que preparar <span class="req">*</span> <span class="muted small">(un producto por renglón)</span></span>
+      <textarea name="itemsText" rows="6" maxlength="2000" required placeholder="10 x New York&#10;10 x Philadelphia&#10;5 x Niguiri"><%= values.itemsText %></textarea>
+      <% if (errors.items) { %><span class="error"><%= errors.items %></span><% } %>
+    </label>
+    <label><span>Salsas y cubiertos <span class="muted small">(opcional)</span></span>
+      <input name="extras" maxlength="300" value="<%= values.extras %>" placeholder="5 Soja · 6 Teriyaki · 2 Palitos · 3 Wasabi · 1 Tenedor">
+    </label>
+    <label><span>Comentarios <span class="muted small">(opcional)</span></span>
+      <input name="notes" maxlength="300" value="<%= values.notes %>" placeholder="Ej.: sin sésamo, va en dos bandejas">
+    </label>
+    <details class="comanda-more"<%= values.phone || values.address ? ' open' : '' %>>
+      <summary class="muted small">Teléfono y dirección (opcional)</summary>
+      <div class="field-grid">
+        <label>Teléfono <input name="phone" maxlength="20" inputmode="tel" value="<%= values.phone %>"></label>
+        <label>Dirección <input name="address" maxlength="160" value="<%= values.address %>"></label>
+      </div>
+    </details>
+    <label><span>Responsable <span class="muted small">(opcional)</span></span><input name="by" maxlength="60" value="<%= values.by %>" placeholder="Quién la carga"></label>
+    <button class="btn btn-primary" type="submit">🖨 Crear e imprimir comanda</button>
+  </form>
+
+  <section>
+    <h2 class="comanda-title">Para preparar <span class="chip-count"><%= pending.length %></span></h2>
+    <% if (!pending.length) { %><div class="panel empty"><p class="muted">No hay comandas pendientes.</p></div><% } %>
+    <div class="comandas">
+      <% pending.forEach((c) => { %>
+        <article class="comanda" id="comanda-<%= c.id %>">
+          <header class="comanda-head">
+            <div class="comanda-when"><strong><%= sale(c.dueAt) %></strong><span><%= dia(c.dueAt) %></span></div>
+            <div class="comanda-who">
+              <strong><%= c.customerName %></strong> <span class="muted small">C-<%= c.number %></span>
+              <% if (c.phone || c.address) { %><span class="muted small"><%= [c.phone, c.address].filter(Boolean).join(' · ') %></span><% } %>
+            </div>
+            <span class="os-count is-wait" title="Cuánto falta para que salga">⏳ <b data-countdown="<%= new Date(c.dueAt).toISOString() %>">--:--</b></span>
+          </header>
+          <ul class="comanda-items"><% c.items.forEach((it) => { %><li><%= it %></li><% }) %></ul>
+          <% if (c.extras) { %><p class="small"><strong>Salsas y cubiertos:</strong> <%= c.extras %></p><% } %>
+          <% if (c.notes) { %><p class="small">📝 <%= c.notes %></p><% } %>
+          <footer class="order-actions">
+            <a class="btn btn-primary" data-print-pdf href="/comandas/<%= c.id %>/comanda.pdf">🖨 Imprimir</a>
+            <a class="btn" href="/comandas/<%= c.id %>/comanda.pdf?descargar=1">⬇ PDF</a>
+            <form accept-charset="UTF-8" method="post" action="/comandas/<%= c.id %>/hecha" class="inline"><button class="btn" type="submit">✓ Ya la preparó cocina</button></form>
+            <form accept-charset="UTF-8" method="post" action="/comandas/<%= c.id %>/eliminar" class="inline" data-confirm="¿Borrar la comanda C-<%= c.number %> de <%= c.customerName %>?"><button class="btn btn-danger" type="submit">✕ Borrar</button></form>
+          </footer>
+          <p class="muted small comanda-foot">Cargada <%= formatDateTime(c.createdAt) %><%= c.createdBy ? ` · ${c.createdBy}` : '' %></p>
+        </article>
+      <% }) %>
+    </div>
+
+    <% if (done.length) { %>
+      <details class="comanda-done">
+        <summary>Ya preparadas (<%= done.length %>)</summary>
+        <% done.forEach((c) => { %>
+          <div class="comanda-done-row">
+            <span><strong><%= c.customerName %></strong> · salía <%= dia(c.dueAt).toLowerCase() %> <%= sale(c.dueAt) %> · <span class="muted"><%= c.items.join(', ') %></span></span>
+            <span class="comanda-done-actions">
+              <a class="btn btn-sm" data-print-pdf href="/comandas/<%= c.id %>/comanda.pdf">🖨</a>
+              <form accept-charset="UTF-8" method="post" action="/comandas/<%= c.id %>/hecha" class="inline"><input type="hidden" name="done" value="0"><button class="btn btn-sm" type="submit">↩ Volver a pendiente</button></form>
+            </span>
+          </div>
+        <% }) %>
+      </details>
+    <% } %>
+  </section>
+</div>
+
+<%- include('../partials/footer') %>

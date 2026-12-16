@@ -28,6 +28,7 @@ class Order {
     deletedAt = null, deletedBy = null, deleteReason = null,
     source = 'web', notes = null, modifiedAt = null, lastChange = null, wantedFor = null, acceptFrom = null, discount = null,
     rescheduledAt = null, rescheduledBy = null, previousWantedFor = null, rescheduledAfterAccept = false, readyFrom = null, paidMarkAt = null, changeHandling = null,
+    kitchenSentAt = null, kitchenSentBy = null,
     createdAt = new Date(), updatedAt = createdAt,
   }) {
     Object.assign(this, {
@@ -57,6 +58,9 @@ class Order {
       // Qué se hizo con el vuelto: { mode: 'efectivo' | 'transferencia' | 'propina', transfer, tip, at, by }.
       // null = todavía no se definió (se toma como devuelto en efectivo: no suma ni resta).
       changeHandling,
+      // Comanda adelantada a cocina antes de aceptarlo (pedidos programados grandes): cuándo y quién la mandó.
+      // No cambia el estado del pedido ni toca la caja.
+      kitchenSentAt, kitchenSentBy,
     });
     // Cuánto se paga con cada método: { efectivo: 15000, transferencia: 5000 }.
     // Por defecto, todo con el método elegido en el checkout.
@@ -126,6 +130,8 @@ class Order {
 
   /** Aceptado y reprogramado: todavía es temprano para marcarlo "listo para entregar". */
   get isMarkedPaid() { return Boolean(this.paidMarkAt); }
+  /** Ya se le adelantó la comanda a cocina. */
+  get isInKitchen() { return Boolean(this.kitchenSentAt); }
   get isWaitingReady() { return this.status === ORDER_STATUS.CONFIRMED && Boolean(this.readyFrom) && new Date(this.readyFrom).getTime() > Date.now(); }
 
   /** Clase de color del estado (programado en espera tiene la suya). */

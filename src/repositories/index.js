@@ -15,6 +15,7 @@ const OrderRepository = require('./memory/OrderRepository');
 const CashSessionRepository = require('./memory/CashSessionRepository');
 const CashEntryRepository = require('./memory/CashEntryRepository');
 const ActivityRepository = require('./memory/ActivityRepository');
+const ComandaRepository = require('./memory/ComandaRepository');
 
 // ÚNICO punto donde se decide qué persistencia se usa.
 // Los datos del día a día (pedidos, cajas, movimientos, actividad) se persisten aparte: ver store.js (MongoDB o JSON).
@@ -28,6 +29,7 @@ function createRepositories() {
     cashSessions: new CashSessionRepository(),
     cashEntries: new CashEntryRepository(),
     activity: new ActivityRepository(),
+    comandas: new ComandaRepository(),
   };
 }
 module.exports = { createRepositories };

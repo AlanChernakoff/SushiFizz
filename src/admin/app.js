@@ -11,6 +11,7 @@ const { STATUS_LABELS } = require('../models/Order');
 const { whenLabel } = require('../utils/schedule');
 const orderAdminCtrl = require('../controllers/admin/orderAdminController');
 const cashAdminCtrl = require('../controllers/admin/cashAdminController');
+const comandaAdminCtrl = require('../controllers/admin/comandaAdminController');
 
 /**
  * Panel de administración. Es otra app Express (otro puerto) que comparte el mismo
@@ -21,6 +22,7 @@ function createAdminApp(container) {
   const { config } = container;
   const orders = orderAdminCtrl(container);
   const cash = cashAdminCtrl(container);
+  const comandas = comandaAdminCtrl(container);
 
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
@@ -62,6 +64,15 @@ function createAdminApp(container) {
   router.post('/pedidos/:id/entregado', h(orders.delivered));
   router.post('/pedidos/:id/pago', h(orders.payment));
   router.post('/pedidos/:id/eliminar', h(orders.remove));
+  // Comandera: ticket y comanda de un pedido en PDF (para imprimir o descargar) y adelanto de la comanda a cocina.
+  router.get('/pedidos/:id/ticket.pdf', h(orders.pdf));
+  router.post('/pedidos/:id/cocina', h(orders.kitchen));
+  // Comandas sueltas (pedidos futuros): solo para cocina, fuera de la caja.
+  router.get('/comandas', h(comandas.index));
+  router.post('/comandas', h(comandas.create));
+  router.get('/comandas/:id/comanda.pdf', h(comandas.pdf));
+  router.post('/comandas/:id/hecha', h(comandas.done));
+  router.post('/comandas/:id/eliminar', h(comandas.remove));
   router.get('/caja', h(cash.current));
   router.post('/caja/abrir', h(cash.open));
   router.post('/caja/:id/cerrar', h(cash.close));

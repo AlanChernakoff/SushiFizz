@@ -20,7 +20,7 @@ async function attachStore(repos, config, options = {}) {
   return {
     kind: file ? 'json' : 'memoria',
     loaded: json.loaded,
-    counts: { orders: count('orders'), cashSessions: count('cashSessions'), cashEntries: count('cashEntries'), activity: count('activity') },
+    counts: { orders: count('orders'), cashSessions: count('cashSessions'), cashEntries: count('cashEntries'), activity: count('activity'), comandas: count('comandas') },
     where: file || 'la memoria (no se guarda)',
     save: json.save,
     flush: async () => json.flush(),

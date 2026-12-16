@@ -1,3 +1,4 @@
+const { orderPdf } = require('../../services/ticketPdf');
 const { ORDER_STATUS: S } = require('../../models/Order');
 const dates = require('../../utils/dateRange');
 const { parseMoney } = require('../../utils/money');
@@ -96,12 +97,13 @@ module.exports = ({ orderService, cashService, catalogService, activityService, 
     });
   }
   // follow: al pasar el pedido de etapa, la pantalla va a la pestaña donde quedó (Activos, Listos, Enviados…).
-  const action = (fn, verb, { follow = false } = {}) => async (req, res) => {
+  // print: 'todo' (comanda + ticket) o 'comanda' → al volver a la lista, admin.js lo manda a la impresora.
+  const action = (fn, verb, { follow = false, print = null } = {}) => async (req, res) => {
     try {
       const order = await fn(req);
       const tab = follow ? TABS.find((t) => t.key !== 'todos' && t.match(order)) : null;
-      if (tab) return res.redirect(`/?filtro=${tab.key}&canal=${findChannel(req.query.canal).key}&msg=${encodeURIComponent(`Pedido #${order.number} ${verb}`)}#pedido-${order.id}`);
-      back(req, res, `Pedido #${order.number} ${verb}`);
+      const query = tab ? `filtro=${tab.key}&canal=${findChannel(req.query.canal).key}` : listQuery(req);
+      res.redirect(`/?${query}&msg=${encodeURIComponent(`Pedido #${order.number} ${verb}`)}${print ? `&imprimir=${print}-${order.id}` : ''}#pedido-${order.id}`);
     } catch (err) {
       if (!(err instanceof AppError)) throw err;
       const message = err instanceof ValidationError ? Object.values(err.details).join(' · ') : err.message;
@@ -156,7 +158,18 @@ module.exports = ({ orderService, cashService, catalogService, activityService, 
       res.json({ total: all.length, pending, version, modified });
     },
 
-    accept: action((req) => orderService.accept(req.params.id), 'aceptado', { follow: true }),
+    // Al aceptar sale sola la comanda (cocina) + el ticket.
+    accept: action((req) => orderService.accept(req.params.id), 'aceptado: se imprime comanda + ticket', { follow: true, print: 'todo' }),
+    // Adelanta la comanda a cocina sin aceptar el pedido (programados grandes): no cambia el estado ni toca la caja.
+    kitchen: action((req) => orderService.sendToKitchen(req.params.id, { by: req.body.by }), 'adelantado a cocina: se imprime la comanda', { print: 'comanda' }),
+    /** PDF para la comandera. ?solo=ticket|comanda (sin eso, comanda + ticket) · ?descargar=1 lo baja en vez de abrirlo. */
+    async pdf(req, res) {
+      const order = await orderService.getById(req.params.id);
+      const only = ['ticket', 'comanda'].includes(req.query.solo) ? req.query.solo : null;
+      const file = await orderPdf(order, config, { parts: only ? [only] : ['comanda', 'ticket'] });
+      res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `${req.query.descargar ? 'attachment' : 'inline'}; filename="pedido-${order.number}${only ? `-${only}` : ''}.pdf"` });
+      res.send(file);
+    },
     reject: action((req) => orderService.reject(req.params.id, req.body.reason || ''), 'rechazado'),
     // Reprogramar: nuevo día y horario (o "lo antes posible"). El contador se mueve con el horario.
     reschedule: action(async (req) => {
@@ -211,7 +224,9 @@ module.exports = ({ orderService, cashService, catalogService, activityService, 
         });
         const tab = order.status === S.CONFIRMED ? 'activos' : order.isWaitingSchedule ? 'programados' : 'pendientes';
         const canal = deliveryMethod === D.DELIVERY ? 'delivery' : 'mostrador';
-        res.redirect(`/?filtro=${tab}&canal=${canal}&msg=${encodeURIComponent(`Pedido #${order.number} cargado (${order.statusLabel.toLowerCase()})`)}#pedido-${order.id}`);
+        // Cargado ya aceptado: sale la comanda + el ticket, igual que al aceptar uno de la web.
+        const print = order.status === S.CONFIRMED ? `&imprimir=todo-${order.id}` : '';
+        res.redirect(`/?filtro=${tab}&canal=${canal}&msg=${encodeURIComponent(`Pedido #${order.number} cargado (${order.statusLabel.toLowerCase()})`)}${print}#pedido-${order.id}`);
       } catch (err) {
         if (!(err instanceof AppError)) throw err;
         await renderForm(req, res, { values: { ...body, deliveryMethod }, errors: errorsOf(err), lines: postedEditorLines(body.items) });

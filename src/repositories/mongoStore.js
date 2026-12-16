@@ -9,7 +9,7 @@ const path = require('path');
 // - Si una grabación falla (se cortó la conexión), se reintenta sola: no se pierde nada mientras el servidor siga en pie.
 // Un documento por pedido / caja / movimiento / registro; los contadores (próximo número) van en "contadores".
 
-const COLLECTIONS = { orders: 'pedidos', cashSessions: 'cajas', cashEntries: 'movimientos', activity: 'actividad' };
+const COLLECTIONS = { orders: 'pedidos', cashSessions: 'cajas', cashEntries: 'movimientos', activity: 'actividad', comandas: 'comandas' };
 const COUNTERS = 'contadores';
 const KEYS = Object.keys(COLLECTIONS);
 const DEFAULT_DB = 'sushifizz';

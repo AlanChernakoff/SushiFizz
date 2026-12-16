@@ -61,7 +61,7 @@ async function scenario(clientFor, t) {
   const b = createContainer();
   const storeB = await attachMongoStore(b.repos, null, { client: clientFor(), delayMs: 5, log: quiet, handleSignals: false });
   assert.ok(storeB.loaded);
-  assert.deepStrictEqual(storeB.counts, { orders: 2, cashSessions: 1, cashEntries: 1, activity: activityA.length });
+  assert.deepStrictEqual(storeB.counts, { orders: 2, cashSessions: 1, cashEntries: 1, activity: activityA.length, comandas: 0 });
   const o2 = await b.orderService.getById(o.id);
   assert.strictEqual(o2.status, 'entregado');
   assert.ok(o2.deliveredAt instanceof Date);
