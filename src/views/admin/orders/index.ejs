@@ -153,9 +153,12 @@
         <p class="<%= o.wantedFor ? 'when-line is-scheduled' : 'muted small' %>"><%= o.wantedFor ? `🗓 Programado para ${whenLabel(o.wantedFor).replace(/^./, (c) => c.toLowerCase())}` : '🍣 Para ahora (lo antes posible)' %></p>
         <p><%- include('../../partials/payment', { order: o }) %></p>
         <% if (o.cashGiven && o.paidWith(P.CASH) > 0) { %>
-          <p class="change-note"><%= o.change > 0 ? '🪙' : '✓' %> Paga con <strong><%= formatPrice(o.cashGiven) %></strong><%- o.change > 0 ? ` → vuelto <strong>${formatPrice(o.change)}</strong>${o.changeIsTransferred ? ' <small>(se transfiere)</small>' : ''}` : ' · justo, sin vuelto' %>
+          <%# Con propina, el vuelto que se muestra es lo que queda para el cliente (vuelto − propina): así no se devuelve de más. %>
+          <% const restChange = Math.round((o.change - o.changeTip) * 100) / 100; %>
+          <% const restHow = o.changeTransfer > 0 ? 'se transfiere' : 'en efectivo'; %>
+          <p class="change-note"><%= o.change > 0 ? '🪙' : '✓' %> Paga con <strong><%= formatPrice(o.cashGiven) %></strong><% if (!(o.change > 0)) { %> · justo, sin vuelto<% } else if (!o.changeTip) { %> → vuelto <strong><%= formatPrice(o.change) %></strong><% if (o.changeIsTransferred) { %> <small>(se transfiere)</small><% } %><% } else if (restChange > 0) { %> → vuelto <s class="change-before"><%= formatPrice(o.change) %></s> <strong><%= formatPrice(restChange) %></strong> <small>(<%= restHow %>)</small><% } else { %> → <s class="change-before">vuelto <%= formatPrice(o.change) %></s> <strong>sin vuelto</strong> <small>(todo es propina)</small><% } %>
             <%- include('../partials/_tipButton', { o, back: `/${q}` }) %></p>
-          <% if (o.changeTip) { %><p class="tip-note">🛵 Propina para el repartidor: <strong><%= formatPrice(o.changeTip) %></strong><%= o.changeHandling.courier ? ` (${o.changeHandling.courier})` : '' %> · se descuenta del arqueo</p><% } %>
+          <% if (o.changeTip) { %><p class="tip-note">🛵 Vuelto <%= formatPrice(o.change) %> − propina <strong><%= formatPrice(o.changeTip) %></strong><%= o.changeHandling.courier ? ` (${o.changeHandling.courier})` : '' %> = <strong><%= restChange > 0 ? `${formatPrice(restChange)} para el cliente` : 'nada para devolver' %></strong> · la propina se descuenta del arqueo</p><% } %>
         <% } %>
         <% if (o.rescheduledAt) { %><p class="resched">🔁 Reprogramado <%= o.rescheduledBy === 'cliente' ? 'por el cliente' : 'en el local' %><% if (o.rescheduledAfterAccept) { %> <strong class="resched-after">después de aceptado</strong><% } %> · <%= formatDateTime(o.rescheduledAt) %><br><span class="muted small">Antes: <s><%= whenLabel(o.previousWantedFor) %></s> → ahora: <strong><%= whenLabel(o.wantedFor) %></strong></span></p><% } %>
         <% if (o.adminNote) { %><p class="muted small">Nota: <%= o.adminNote %></p><% } %>

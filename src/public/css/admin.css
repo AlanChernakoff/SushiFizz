@@ -600,3 +600,7 @@ body.admin:has(.orders-scroll) .container { padding-bottom: 14px; }
 .order-body { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--st-bd); }
 .order.is-open .order-body { display: block; }
 @media (max-width: 640px) { .os-pay { margin-left: 0; text-align: left; } .os-total { margin-left: auto; } }
+
+/* Vuelto con propina: se muestra lo que queda para el cliente; el vuelto original va tachado. */
+.change-before { opacity: .6; font-weight: 400; }
+.pay-tip { background: #e8f1fd; border-color: #b6d0f3; color: #163f73; }

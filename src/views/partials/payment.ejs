@@ -3,5 +3,8 @@
 <% const parts = [[PM.CASH, '💵', 'Efectivo'], [PM.TRANSFER, '💳', 'Transferencia']].filter(([m]) => order.paidWith(m) > 0); %>
 <% const d = order.paymentDiff; %>
 <% if (order.isSplitPayment || d !== 0) { %><span class="pay-split"><% parts.forEach(([m, icon, label], i) => { %><%= i ? ' + ' : '' %><%= icon %> <%= formatPrice(order.paidWith(m)) %> <%= label.toLowerCase() %><% }) %></span><% } else { %><%= order.paymentMethod === PM.TRANSFER ? '💳 Transferencia' : '💵 Efectivo' %><% } %>
-<% if (order.change > 0) { %> <span class="pay-diff pay-change" title="Pagó con <%= formatPrice(order.cashGiven) %>">vuelto <%= formatPrice(order.change) %></span><% } %>
+<%# Con propina para el repartidor, el vuelto es lo que le queda al cliente (vuelto − propina). %>
+<% const tip = order.changeTip || 0; const rest = Math.round((order.change - tip) * 100) / 100; %>
+<% if (order.change > 0 && !tip) { %> <span class="pay-diff pay-change" title="Pagó con <%= formatPrice(order.cashGiven) %>">vuelto <%= formatPrice(order.change) %></span><% } %>
+<% if (tip > 0) { %> <span class="pay-diff pay-change" title="Pagó con <%= formatPrice(order.cashGiven) %> · vuelto total <%= formatPrice(order.change) %> − propina <%= formatPrice(tip) %>"><%= rest > 0 ? `vuelto ${formatPrice(rest)}` : 'sin vuelto' %></span> <span class="pay-diff pay-tip">propina <%= formatPrice(tip) %></span><% } %>
 <% if (d !== 0) { %> <span class="pay-diff <%= d > 0 ? 'pay-over' : 'pay-short' %>"><%= d > 0 ? '+' : '−' %><%= formatPrice(Math.abs(d)) %> <%= d > 0 ? 'sobrante' : 'restante' %></span><% } %>
