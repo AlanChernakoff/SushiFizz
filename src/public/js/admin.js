@@ -721,3 +721,27 @@ document.querySelectorAll('[data-table-scroll]').forEach((wrap) => {
     });
   });
 });
+
+// Lista de pedidos con barra de desplazamiento propia: ocupa hasta el borde de abajo de la pantalla y
+// recuerda dónde estabas cuando la página se actualiza sola o después de tocar un botón de una tarjeta.
+(() => {
+  const box = document.querySelector('[data-orders-scroll]');
+  if (!box) return;
+  const fit = () => document.documentElement.style.setProperty('--orders-top', `${Math.round(box.getBoundingClientRect().top + window.scrollY)}px`);
+  fit();
+  window.addEventListener('resize', fit);
+
+  const params = new URLSearchParams(window.location.search);
+  const key = `ordersScroll:${['filtro', 'canal', 'dia', 'mes'].map((k) => params.get(k) || '').join('|')}`;
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { /* nada */ }
+  const target = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+  const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+  if (saved && (reloaded || (!target && Date.now() - saved.at < 15000))) box.scrollTop = saved.top; // misma lista: sigue donde estaba
+  else if (target && box.contains(target)) target.scrollIntoView({ block: 'nearest' });              // vuelve de una acción: muestra esa tarjeta
+
+  let timer = null;
+  const remember = () => { timer = null; try { sessionStorage.setItem(key, JSON.stringify({ top: box.scrollTop, at: Date.now() })); } catch { /* nada */ } };
+  box.addEventListener('scroll', () => { if (!timer) timer = setTimeout(remember, 150); }, { passive: true });
+  window.addEventListener('pagehide', remember);
+})();

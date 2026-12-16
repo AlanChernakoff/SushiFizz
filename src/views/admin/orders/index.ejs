@@ -53,6 +53,8 @@
   </section>
 <% } %>
 
+<%# Los pedidos van en una caja con barra de desplazamiento propia: los filtros de arriba quedan siempre a la vista. %>
+<% if (orders.length) { %><div class="orders-scroll" data-orders-scroll tabindex="0" role="region" aria-label="Lista de pedidos"><% } %>
 <div class="orders">
 <% orders.forEach((o) => { %>
   <% const isDelivery = o.deliveryMethod === D.DELIVERY; %>
@@ -263,6 +265,7 @@
   </article>
 <% }) %>
 </div>
+<% if (orders.length) { %></div><% } %>
 
 <%# Plantilla del selector de "Reprogramar" (admin.js la copia en la tarjeta al abrirlo) %>
 <template id="resched-picker-tpl"><%- include('../../partials/whenPicker', { slots: reschedSlots, value: { mode: 'now' }, nowText: '🍣 Pasa a "lo antes posible".', laterText: 'Queda reprogramado para' }) %></template>

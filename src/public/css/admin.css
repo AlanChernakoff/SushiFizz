@@ -534,3 +534,49 @@ body.admin .back-btn:hover { color: var(--color-text); background: var(--nav-idl
 .paid-pill { padding: 3px 10px; border-radius: 999px; background: #1f7a4a; color: #fff; font-size: .78rem; font-weight: 800; white-space: nowrap; }
 .btn-paid { border-color: #1f7a4a; color: #1f7a4a; font-weight: 700; }
 .btn-paid.is-on { background: #e3f4ea; }
+
+/* ---- Listado de pedidos: caja con barra de desplazamiento propia (los filtros quedan siempre arriba) ---- */
+/* --orders-top (lo calcula admin.js) = dónde empieza la caja: ocupa justo hasta el borde inferior de la pantalla. */
+.orders-scroll { max-height: max(340px, calc(100vh - var(--orders-top, 250px) - 14px)); overflow-y: scroll; overscroll-behavior: contain; scrollbar-gutter: stable;
+  padding: 10px 6px 10px 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius); background: rgba(0, 0, 0, .04); }
+.orders-scroll:focus-visible { outline: 3px solid var(--color-primary-soft); }
+.orders-scroll::-webkit-scrollbar { width: 16px; }
+.orders-scroll::-webkit-scrollbar-track { background: #e1e6e2; border-radius: 10px; }
+.orders-scroll::-webkit-scrollbar-thumb { background: #7d8a82; border-radius: 10px; border: 3px solid #e1e6e2; min-height: 48px; }
+.orders-scroll::-webkit-scrollbar-thumb:hover { background: #5c6961; }
+@supports not selector(::-webkit-scrollbar) { .orders-scroll { scrollbar-width: auto; scrollbar-color: #7d8a82 #e1e6e2; } }
+body.admin:has(.orders-scroll) .container { padding-bottom: 14px; }
+
+/* ---- Tarjetas de pedidos compactas: menos alto (márgenes, renglones y botones más chicos) ---- */
+.orders { gap: 10px; }
+.order { padding: 10px 14px 10px 20px; scroll-margin-top: 8px; }
+.order-head, .order.is-done .order-head { margin: -10px -14px 8px -20px; padding: 5px 12px 5px 24px; gap: 8px; }
+@media (max-width: 640px) { .order-head, .order.is-done .order-head { margin: -10px -14px 8px -20px; padding-left: 22px; } }
+.order-head > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.order-head h2 { font-size: 1.1rem !important; white-space: nowrap; }
+.order-head .small { font-size: .8rem; }
+.order-head .channel-badge { padding: 1px 8px; }
+.order-head .btn-trash { width: 30px; height: 30px; font-size: .95rem; border-radius: 8px; }
+.order-head-badges { gap: 5px; }
+.order-grid, .order.is-done .order-grid { gap: 4px 20px; font-size: .92rem; line-height: 1.35; }
+.order-grid p, .done-info p { margin: 2px 0; }
+.order .change-note { padding: 2px 10px; }
+.order .tip-note, .order .discount-note, .order .modified-note { margin: 2px 0 0; }
+.order-lines { margin: 0; gap: 2px; }
+.order-lines li, .order.is-done .order-lines li { padding-bottom: 2px; }
+.order-lines .row { padding: 1px 0; }
+.order-lines p { margin: 0; font-size: .8rem; line-height: 1.3; }
+.order .summary { margin: 2px 0 0; }
+.order .summary .row { padding: 1px 0; }
+.order .summary .total { margin-top: 3px; padding-top: 3px; font-size: 1.02rem; }
+.order .timeline { margin: 3px 0 0; display: flex; flex-wrap: wrap; gap: 0 12px; font-size: .8rem; }
+.order .wait-banner { margin: 0 0 6px; padding: 6px 10px; gap: 12px; font-size: .9rem; }
+.order .wait-clock { min-width: 100px; padding: 3px 10px; }
+.order .wait-time { font-size: 1.2rem; }
+.order .wait-info { gap: 0; }
+.order .modified-banner { margin: 0 0 6px; padding: 6px 12px; }
+.order .modified-banner ul, .order .modified-banner p { margin: 2px 0 0; }
+.order .done-money { padding: 3px 10px; }
+.order-actions, .order.is-done .order-actions { gap: 6px; margin-top: 8px; padding-top: 8px; }
+.order-actions:empty { display: none; }
+.order-actions .btn { padding: 6px 13px; font-size: .86rem; }
