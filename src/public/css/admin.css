@@ -604,3 +604,10 @@ body.admin:has(.orders-scroll) .container { padding-bottom: 14px; }
 /* Vuelto con propina: se muestra lo que queda para el cliente; el vuelto original va tachado. */
 .change-before { opacity: .6; font-weight: 400; }
 .pay-tip { background: #e8f1fd; border-color: #b6d0f3; color: #163f73; }
+
+/* Vuelto bien visible: fucsia pleno con letra blanca (no se confunde con el amarillo de "para aceptar" ni con ningún estado). */
+:root { --change: #c2185b; --change-dark: #8e0f41; }
+.pay-change { background: var(--change); color: #fff; font-size: .86em; font-weight: 800; padding: 2px 10px; letter-spacing: .01em; }
+.change-note.has-change { background: #fff; border: 2px solid var(--change); color: #3a1626; }
+.change-amount { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--change); color: #fff; font-size: 1.06em; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.change-note .change-before { color: var(--change-dark); }
