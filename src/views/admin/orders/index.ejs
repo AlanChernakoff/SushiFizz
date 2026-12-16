@@ -239,7 +239,8 @@
         <%# Comandera: reimprimir el ticket o la comanda en cualquier estado, o bajar el PDF con los dos. %>
         <span class="print-group">
           <a class="btn" data-print-pdf href="/pedidos/<%= o.id %>/ticket.pdf?solo=ticket" title="Imprimir el ticket (cliente / bolsa)">🧾 Ticket</a>
-          <a class="btn" data-print-pdf href="/pedidos/<%= o.id %>/ticket.pdf?solo=comanda" title="Imprimir la comanda (cocina)">🍳 Comanda</a>
+          <%# Sin aceptar, la comanda sale con "Adelantar a cocina" (hace lo mismo y además deja el aviso "En cocina"). %>
+          <% if (!o.isEditable) { %><a class="btn" data-print-pdf href="/pedidos/<%= o.id %>/ticket.pdf?solo=comanda" title="Imprimir la comanda (cocina)">🍳 Comanda</a><% } %>
           <a class="btn" href="/pedidos/<%= o.id %>/ticket.pdf?descargar=1" title="Descargar el PDF con la comanda y el ticket">⬇ PDF</a>
         </span>
 
